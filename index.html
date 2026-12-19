@@ -10,7 +10,7 @@
 <style>
 :root{
   --bg:#0b0d10; --panel:#14171c; --panel2:#1b1f26; --line:#2a2f38; --txt:#e9edf2; --mut:#8a93a0;
-  --acc:#ffcc00; --ok:#30d158; --pb:#30d158; --fl:#bf5af2; --bad:#ff453a;
+  --acc:#ffcc00; --ok:#30d158; --pb:#30d158; --fl:#bf5af2; --bad:#ff453a; --lr:#ffd60a; --ar:#ff375f;
   --mono: ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
@@ -69,7 +69,11 @@ nav button.on{background:var(--panel2);border-color:#555;font-weight:700}
 .lapsbig small{font-size:.4em;color:var(--mut);font-weight:600}
 .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
 .last{font:700 clamp(24px,7vw,42px)/1.1 var(--mono)}
-.last.pb{color:var(--pb)}.last.fl{color:var(--fl)}
+.last.pb{color:var(--pb)}.last.fl{color:var(--fl)}.last.lr{color:var(--lr)}.last.ar{color:var(--ar);text-shadow:0 0 16px var(--ar)}
+.recl{font:12px var(--mono);color:var(--mut);margin-top:6px}.recl b{color:var(--lr)}.recl b.a{color:var(--ar)}
+.lane.rec{animation:rc 1.6s}@keyframes rc{0%,30%{background:color-mix(in srgb,var(--rc) 55%,var(--panel));box-shadow:0 0 30px var(--rc)}to{background:var(--panel);box-shadow:none}}
+#recBanner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);padding:18px 28px;border-radius:16px;font:800 clamp(22px,7vw,44px)/1.1 var(--mono);text-align:center;color:#111;background:var(--rc);box-shadow:0 0 60px var(--rc);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:55;max-width:92vw}
+#recBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#recBanner small{display:block;font-size:.5em;font-weight:700;margin-top:4px}
 .cur{font:13px var(--mono);color:var(--mut);margin-bottom:6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:1px solid var(--line);padding-top:6px}
 .stats b{display:block;font:600 14px var(--mono);color:var(--txt)}
@@ -80,7 +84,7 @@ ol.laplist li{display:flex;gap:8px;padding:3px 2px;border-bottom:1px solid #1f23
 ol.laplist li .n{color:var(--mut);width:28px}
 ol.laplist li .t{flex:1}
 ol.laplist li .d{color:var(--mut)}
-ol.laplist li.pb .t{color:var(--pb)} ol.laplist li.fl .t{color:var(--fl)}
+ol.laplist li.pb .t{color:var(--pb)} ol.laplist li.fl .t{color:var(--fl)} ol.laplist li.lr .t{color:var(--lr)} ol.laplist li.ar .t{color:var(--ar);font-weight:700}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .controls button{flex:1;min-width:120px;padding:14px}
 .legend{font-size:12px;color:var(--mut)}
@@ -128,6 +132,29 @@ button.sel{outline:2px solid var(--acc)}
 #toast.on{opacity:1}
 .warn{background:#3a1a00;border:1px solid #7a4000;color:#ffcc80;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
 @media (max-width:420px){.lane{padding:8px}.stats b{font-size:12px}}
+#btnFs{padding:5px 10px;font-size:13px;border-radius:20px}
+#fsExit{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:40;padding:8px 12px;font-size:13px;border-radius:20px;background:rgba(30,33,40,.85)}
+/* full-screen race view */
+body.fs header,body.fs .checker,body.fs nav,body.fs .legend,body.fs #secureWarn{display:none!important}
+body.fs #fsExit{display:block}
+body.fs .wrap{max-width:none;padding:8px}
+body.fs .tab{display:none!important}body.fs #tab-race{display:block!important}
+body.fs .cam{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:120px;padding:3px;margin:0;z-index:30;opacity:.85}
+body.fs .camwrap{height:68px;min-height:0;border-radius:8px}
+body.fs .meters{display:none}
+body.fs .status{padding-right:90px}
+body.fs .status .clock{font-size:clamp(20px,min(5vw,6vh),40px)}
+body.fs #tab-race{display:flex!important;flex-direction:column;height:calc(100vh - 16px);height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+body.fs .status{margin-bottom:8px;flex:none}
+body.fs .lanes{flex:1;min-height:0}
+body.fs .lane{display:flex;flex-direction:column;min-height:0}
+body.fs .lapsbig{font-size:min(16vw,13vh)}
+body.fs .last{font-size:min(11vw,10vh)}
+body.fs .cur,body.fs .recl{font-size:clamp(12px,min(2.4vw,2.6vh),18px)}
+body.fs .stats b{font-size:clamp(13px,min(2.6vw,3vh),22px)}
+body.fs ol.laplist{flex:1;min-height:0;max-height:none;font-size:clamp(13px,min(2.4vw,2.8vh),18px)}
+body.fs .controls{flex:none;margin:8px 0 0 132px}
+body.fs .controls button{padding:10px;min-width:90px}
 </style>
 </head>
 <body>
@@ -135,6 +162,7 @@ button.sel{outline:2px solid var(--acc)}
   <header>
     <h1>NINCO <span>LAP TIMER</span></h1>
     <div class="chip" id="fpsChip">câmara <b>desligada</b></div>
+    <button id="btnFs" title="Ecrã inteiro">⛶ Ecrã inteiro</button>
   </header>
   <div class="checker"></div>
   <div id="secureWarn" class="warn" hidden>Esta página não está num endereço seguro (HTTPS). O Safari só dá acesso à câmara em HTTPS.</div>
@@ -167,7 +195,7 @@ button.sel{outline:2px solid var(--acc)}
       <button class="pri" id="btnRace">Corrida (<span id="raceLapsLbl">10</span> voltas)</button>
       <button class="stop" id="btnStop" disabled>Parar e guardar</button>
     </div>
-    <div class="legend"><i style="background:var(--fl)"></i>volta mais rápida da sessão <i style="background:var(--pb)"></i>melhor volta pessoal</div>
+    <div class="legend"><i style="background:var(--ar)"></i>recorde absoluto (ambas as pistas) <i style="background:var(--lr)"></i>recorde da pista <i style="background:var(--fl)"></i>mais rápida da sessão <i style="background:var(--pb)"></i>melhor pessoal</div>
   </section>
 
   <!-- SETUP -->
@@ -257,6 +285,8 @@ button.sel{outline:2px solid var(--acc)}
   <button id="btnAbort">Cancelar</button>
 </div>
 <div id="toast"></div>
+<button id="fsExit">✕ Sair</button>
+<div id="recBanner"></div>
 
 <script>
 "use strict";
@@ -320,6 +350,17 @@ function beep(freq = 880, dur = .08, vol = .2, force = false) {
 function say(txt) {
   if (!S.voice || !('speechSynthesis' in window)) return;
   try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-PT'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+function fanfare(notes, step, lastDur) {
+  notes.forEach((f, k) => setTimeout(() => beep(f, k === notes.length - 1 ? lastDur : step / 1000 * .9, .22, true), k * step));
+}
+let recT;
+function recordFx(i, color, title, sub) {
+  const e = laneEls[i] && laneEls[i].el;
+  if (e) { e.style.setProperty('--rc', color); e.classList.remove('rec'); void e.offsetWidth; e.classList.add('rec'); }
+  const b = $('#recBanner'); b.style.setProperty('--rc', color);
+  b.textContent = title; const sm = document.createElement('small'); sm.textContent = sub; b.appendChild(sm);
+  b.classList.add('on'); clearTimeout(recT); recT = setTimeout(() => b.classList.remove('on'), 2200);
 }
 function speakTime(ms) { return (ms / 1000).toFixed(2).replace('.', ' vírgula '); }
 
@@ -489,13 +530,26 @@ function analyze(i, t, vw, vh) {
   d.v = v; d.lastV = v; d.lastT = t;
 }
 
+/* ---------------- all-time records ---------------- */
+const REC = { lane: [null, null], all: null, allLane: null };
+function computeRecords(list) {
+  REC.lane = [null, null]; REC.all = null; REC.allLane = null;
+  const add = (i, x) => {
+    if (x == null || !isFinite(x)) return;
+    if (REC.lane[i] == null || x < REC.lane[i]) REC.lane[i] = x;
+    if (REC.all == null || x < REC.all) { REC.all = x; REC.allLane = i; }
+  };
+  list.forEach(s => s.lanes.forEach((l, i) => { if (i < 2) l.laps.forEach(x => add(i, x)); }));
+  if (session && !session.saved) session.lanes.forEach((l, i) => l.laps.forEach(x => add(i, x)));
+}
+
 /* ---------------- session / timing ---------------- */
 let session = null, cdTimers = [];
 function newSession(mode) {
   return {
     id: Date.now(), date: new Date().toISOString(), mode, raceLaps: +S.raceLaps, phase: 'idle',
     startT: null, endT: null, finishCount: 0, best: null, saved: false,
-    lanes: S.lanes.map(l => ({ name: l.name, color: l.color, laps: [], cross: [], lastCross: null, firstCross: null,
+    lanes: S.lanes.map(l => ({ name: l.name, color: l.color, laps: [], tags: [], cross: [], lastCross: null, firstCross: null,
       best: null, finished: false, pos: null, jump: false }))
   };
 }
@@ -516,11 +570,28 @@ function onCross(i, t) {
   const lap = t - L.lastCross;
   if (lap < S.minLap * 1000) return;
   L.laps.push(lap); L.cross.push(t); L.lastCross = t;
-  let tone = 880;
-  if (L.best == null || lap < L.best) { L.best = lap; tone = 1046; }
-  if (s.best == null || lap < s.best) { s.best = lap; tone = 1318; }
-  beep(tone, .09);
-  say(L.name + ', ' + speakTime(lap));
+  // all-time records: per track lane and absolute (both lanes)
+  const isAll = REC.all == null || lap < REC.all;
+  const isLane = REC.lane[i] == null || lap < REC.lane[i];
+  if (isLane) REC.lane[i] = lap;
+  if (isAll) { REC.all = lap; REC.allLane = i; }
+  let tone = 880, tag = '';
+  if (L.best == null || lap < L.best) { L.best = lap; tone = 1046; tag = 'pb'; }
+  if (s.best == null || lap < s.best) { s.best = lap; tone = 1318; tag = 'fl'; }
+  if (isAll) tag = 'ar'; else if (isLane) tag = 'lr';
+  L.tags.push(tag);
+  if (tag === 'ar') {
+    fanfare([784, 988, 1175, 1568, 2093], 120, .5);
+    recordFx(i, 'var(--ar)', 'RECORDE ABSOLUTO!', L.name + ' • ' + fmt(lap));
+    say('Recorde absoluto! ' + L.name + ', ' + speakTime(lap));
+  } else if (tag === 'lr') {
+    fanfare([988, 1319, 1760], 110, .3);
+    recordFx(i, 'var(--lr)', 'RECORDE DA PISTA ' + (i + 1) + '!', L.name + ' • ' + fmt(lap));
+    say('Recorde da pista ' + (i + 1) + '! ' + speakTime(lap));
+  } else {
+    beep(tone, .09);
+    say(L.name + ', ' + speakTime(lap));
+  }
   if (s.mode === 'race' && L.laps.length >= s.raceLaps) {
     L.finished = true; L.pos = ++s.finishCount;
     toast(L.name + ' termina em ' + L.pos + '.º lugar');
@@ -646,12 +717,12 @@ function buildLanes() {
       <div class="lbl">Última volta</div><div class="last">—</div>
       <div class="cur">volta atual —</div>
       <div class="stats"><div>Melhor<b class="sb">—</b></div><div>Média<b class="sa">—</b></div><div>Total<b class="st">—</b></div></div>
-      <div class="gap"></div><ol class="laplist"></ol>`;
+      <div class="recl"></div><div class="gap"></div><ol class="laplist"></ol>`;
     box.appendChild(el);
     laneEls.push({ el, nm: el.querySelector('.nm'), fp: el.querySelector('.fp'), pos: el.querySelector('.pos'),
       laps: el.querySelector('.lapsbig'), last: el.querySelector('.last'), cur: el.querySelector('.cur'),
       sb: el.querySelector('.sb'), sa: el.querySelector('.sa'), st: el.querySelector('.st'),
-      gap: el.querySelector('.gap'), list: el.querySelector('.laplist') });
+      gap: el.querySelector('.gap'), recl: el.querySelector('.recl'), list: el.querySelector('.laplist') });
     const m = document.createElement('div'); m.className = 'meter'; m.style.setProperty('--c', l.color);
     m.innerHTML = `<span class="ml"></span><div class="bar"><div class="fill"></div><div class="thr"></div></div>`;
     mb.appendChild(m);
@@ -665,6 +736,7 @@ function flashLane(i) {
 function renderLane(i) {
   const E = laneEls[i], cfg = S.lanes[i];
   const L = session ? session.lanes[i] : null;
+  E.recl.innerHTML = `Recorde pista ${i + 1}: <b>${fmt(REC.lane[i])}</b> • absoluto: <b class="a">${fmt(REC.all)}</b>`;
   E.nm.textContent = L ? L.name : cfg.name;
   E.el.style.setProperty('--c', cfg.color);
   if (!L) {
@@ -676,7 +748,8 @@ function renderLane(i) {
   E.laps.innerHTML = n + (session.mode === 'race' ? `<small>/${session.raceLaps}</small>` : '');
   const last = n ? L.laps[n - 1] : null;
   E.last.textContent = fmt(last);
-  E.last.className = 'last' + (last != null && last === session.best ? ' fl' : last != null && last === L.best ? ' pb' : '');
+  const lt = n ? L.tags[n - 1] : '';
+  E.last.className = 'last' + (lt === 'ar' || lt === 'lr' ? ' ' + lt : last != null && last === session.best ? ' fl' : last != null && last === L.best ? ' pb' : '');
   E.sb.textContent = fmt(L.best);
   E.sa.textContent = n ? fmt(L.laps.reduce((a, b) => a + b, 0) / n) : '—';
   E.st.textContent = n ? fmt(L.cross[n - 1] - L.firstCross) : '—';
@@ -686,7 +759,7 @@ function renderLane(i) {
   else if (session.mode === 'practice' && L.lastCross == null) E.cur.textContent = 'à espera da 1.ª passagem';
   let html = '';
   for (let k = n - 1; k >= Math.max(0, n - 60); k--) {
-    const x = L.laps[k], cls = x === session.best ? 'fl' : x === L.best ? 'pb' : '';
+    const x = L.laps[k], tg = L.tags[k], cls = tg === 'ar' || tg === 'lr' ? tg : x === session.best ? 'fl' : x === L.best ? 'pb' : '';
     html += `<li class="${cls}"><span class="n">${k + 1}</span><span class="t">${fmt(x)}</span><span class="d">${x === L.best ? '' : fmtD(x - L.best)}</span></li>`;
   }
   E.list.innerHTML = html;
@@ -859,12 +932,15 @@ async function renderHistory() {
   let list = [];
   try { list = await DB.all(); } catch (e) {}
   list.sort((a, b) => b.id - a.id); histCache = list;
+  computeRecords(list); laneEls.forEach((_, i) => renderLane(i));
   const box = $('#histList');
   if (!list.length) { box.innerHTML = '<div class="empty">Ainda não há sessões guardadas.</div>'; $('#records').innerHTML = ''; return; }
   // records per driver
   const rec = {};
   list.forEach(s => s.lanes.forEach(l => { if (l.best != null && (!rec[l.name] || l.best < rec[l.name].t)) rec[l.name] = { t: l.best, d: s.date, c: l.color }; }));
-  $('#records').innerHTML = '<div class="card"><h3>Recordes</h3>' + Object.entries(rec).sort((a, b) => a[1].t - b[1].t).map(([n, r]) =>
+  const trk = `<div class="ln" style="font:14px var(--mono)"><span style="color:var(--ar)">★</span> Absoluto — <b style="color:var(--ar)">${fmt(REC.all)}</b>${REC.allLane != null ? ' <span class="legend">(pista ' + (REC.allLane + 1) + ')</span>' : ''}</div>` +
+    [0, 1].map(i => `<div class="ln" style="font:14px var(--mono)"><span style="color:var(--lr)">★</span> Pista ${i + 1} — <b style="color:var(--lr)">${fmt(REC.lane[i])}</b></div>`).join('');
+  $('#records').innerHTML = '<div class="card"><h3>Recordes da pista</h3>' + trk + '</div><div class="card"><h3>Recordes por piloto</h3>' + Object.entries(rec).sort((a, b) => a[1].t - b[1].t).map(([n, r]) =>
     `<div class="ln" style="font:14px var(--mono)"><span style="color:${esc(r.c)}">●</span> ${esc(n)} — <b>${fmt(r.t)}</b> <span class="legend">(${new Date(r.d).toLocaleDateString('pt-PT')})</span></div>`).join('') + '</div>';
   box.innerHTML = list.map(s => {
     const lanes = s.lanes.map(l => `<div class="ln"><span style="color:${esc(l.color)}">●</span> ${esc(l.name)}: <b>${l.laps.length}</b> voltas • melhor <b>${fmt(l.best)}</b>${l.pos ? ' • ' + l.pos + '.º' : ''}${l.jump ? ' • falsa partida' : ''}</div>`).join('');
@@ -898,6 +974,32 @@ $('#btnPractice').onclick = startPractice;
 $('#btnRace').onclick = startRace;
 $('#btnStop').onclick = endSession;
 $('#btnAbort').onclick = abortCountdown;
+
+/* ---------------- full screen ---------------- */
+function nativeFsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+async function enterFs() {
+  document.body.classList.add('fs');
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'race'));
+  document.body.classList.remove('setup');
+  if (drawLane != null) setDrawLane(drawLane);
+  const de = document.documentElement, req = de.requestFullscreen || de.webkitRequestFullscreen;
+  let ok = false;
+  if (req) { try { await req.call(de); ok = true; } catch (e) {} }
+  const standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!ok && !standalone) toast('No iPhone, para esconder também as barras do Safari: Partilhar → Adicionar ao ecrã principal.');
+  wake();
+}
+function exitFs() {
+  document.body.classList.remove('fs');
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-race'));
+  if (nativeFsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+}
+$('#btnFs').onclick = enterFs;
+$('#fsExit').onclick = exitFs;
+const onFsChange = () => { if (!nativeFsEl() && document.body.classList.contains('fs')) exitFs(); };
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
+document.addEventListener('keydown', e => { if (e.key === 'f' && e.target.tagName !== 'INPUT') document.body.classList.contains('fs') ? exitFs() : enterFs(); });
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === '1' || e.key === '2') { audio(); onCross(+e.key - 1, performance.now()); }
