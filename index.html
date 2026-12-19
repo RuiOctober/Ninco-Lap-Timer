@@ -272,6 +272,7 @@ body.fs .controls button{padding:10px;min-width:90px}
   <section class="tab" id="tab-history">
     <div class="controls">
       <button id="btnCsvAll">Exportar tudo (CSV)</button>
+      <button id="btnRecReset">Zerar recordes</button>
       <button id="btnClearAll">Apagar histórico</button>
     </div>
     <div id="records"></div>
@@ -302,7 +303,7 @@ const DEF = {
     { name: 'Faixa 2', color: '#0a84ff', zone: { x: .54, y: .45, w: .28, h: .07 } }
   ],
   sens: 15, pix: 28, minLap: 1.5, raceLaps: 10, fps: '60', res: '720',
-  sound: true, voice: false, deviceId: ''
+  sound: true, voice: false, deviceId: '', recReset: 0
 };
 function loadSettings() {
   try {
@@ -532,6 +533,15 @@ function analyze(i, t, vw, vh) {
 
 /* ---------------- all-time records ---------------- */
 const REC = { lane: [null, null], all: null, allLane: null };
+// laps that count for records: only those set after the last "Zerar recordes"
+function recLaps(s, l) { return s.id > (S.recReset || 0) ? l.laps.slice(l.recFrom || 0) : []; }
+function resetRecords() {
+  if (!confirm('Zerar todos os recordes (pista 1, pista 2, absoluto e por piloto)?\nO histórico das sessões não é apagado.')) return;
+  S.recReset = Date.now(); save();
+  if (session && !session.saved) { session.id = S.recReset + 1; session.lanes.forEach(l => l.recFrom = l.laps.length); }
+  computeRecords(histCache); laneEls.forEach((_, i) => renderLane(i)); renderHistory();
+  toast('Recordes zerados. A próxima volta de cada pista será o novo recorde.');
+}
 function computeRecords(list) {
   REC.lane = [null, null]; REC.all = null; REC.allLane = null;
   const add = (i, x) => {
@@ -539,8 +549,8 @@ function computeRecords(list) {
     if (REC.lane[i] == null || x < REC.lane[i]) REC.lane[i] = x;
     if (REC.all == null || x < REC.all) { REC.all = x; REC.allLane = i; }
   };
-  list.forEach(s => s.lanes.forEach((l, i) => { if (i < 2) l.laps.forEach(x => add(i, x)); }));
-  if (session && !session.saved) session.lanes.forEach((l, i) => l.laps.forEach(x => add(i, x)));
+  list.forEach(s => s.lanes.forEach((l, i) => { if (i < 2) recLaps(s, l).forEach(x => add(i, x)); }));
+  if (session && !session.saved) session.lanes.forEach((l, i) => recLaps(session, l).forEach(x => add(i, x)));
 }
 
 /* ---------------- session / timing ---------------- */
@@ -676,7 +686,7 @@ async function persist(s) {
     id: s.id, date: s.date, mode: s.mode, raceLaps: s.mode === 'race' ? s.raceLaps : null,
     fps: Math.round(fps * 10) / 10, clock: tsSrc,
     lanes: s.lanes.map(l => ({ name: l.name, color: l.color, laps: l.laps.map(x => Math.round(x * 10) / 10),
-      best: l.best, pos: l.pos, jump: l.jump }))
+      best: l.best, pos: l.pos, jump: l.jump, recFrom: l.recFrom || 0 }))
   };
   try { await DB.put(rec); toast('Sessão guardada no histórico'); } catch (e) { toast('Erro ao guardar: ' + e.message); }
   renderHistory();
@@ -937,11 +947,11 @@ async function renderHistory() {
   if (!list.length) { box.innerHTML = '<div class="empty">Ainda não há sessões guardadas.</div>'; $('#records').innerHTML = ''; return; }
   // records per driver
   const rec = {};
-  list.forEach(s => s.lanes.forEach(l => { if (l.best != null && (!rec[l.name] || l.best < rec[l.name].t)) rec[l.name] = { t: l.best, d: s.date, c: l.color }; }));
+  list.forEach(s => s.lanes.forEach(l => { const v = recLaps(s, l); if (!v.length) return; const b = Math.min(...v); if (!rec[l.name] || b < rec[l.name].t) rec[l.name] = { t: b, d: s.date, c: l.color }; }));
   const trk = `<div class="ln" style="font:14px var(--mono)"><span style="color:var(--ar)">★</span> Absoluto — <b style="color:var(--ar)">${fmt(REC.all)}</b>${REC.allLane != null ? ' <span class="legend">(pista ' + (REC.allLane + 1) + ')</span>' : ''}</div>` +
     [0, 1].map(i => `<div class="ln" style="font:14px var(--mono)"><span style="color:var(--lr)">★</span> Pista ${i + 1} — <b style="color:var(--lr)">${fmt(REC.lane[i])}</b></div>`).join('');
-  $('#records').innerHTML = '<div class="card"><h3>Recordes da pista</h3>' + trk + '</div><div class="card"><h3>Recordes por piloto</h3>' + Object.entries(rec).sort((a, b) => a[1].t - b[1].t).map(([n, r]) =>
-    `<div class="ln" style="font:14px var(--mono)"><span style="color:${esc(r.c)}">●</span> ${esc(n)} — <b>${fmt(r.t)}</b> <span class="legend">(${new Date(r.d).toLocaleDateString('pt-PT')})</span></div>`).join('') + '</div>';
+  $('#records').innerHTML = '<div class="card"><h3>Recordes da pista</h3>' + (S.recReset ? `<div class="legend" style="margin:-4px 0 6px">desde ${new Date(S.recReset).toLocaleString('pt-PT')}</div>` : '') + trk + '</div><div class="card"><h3>Recordes por piloto</h3>' + Object.entries(rec).sort((a, b) => a[1].t - b[1].t).map(([n, r]) =>
+    `<div class="ln" style="font:14px var(--mono)"><span style="color:${esc(r.c)}">●</span> ${esc(n)} — <b>${fmt(r.t)}</b> <span class="legend">(${new Date(r.d).toLocaleDateString('pt-PT')})</span></div>`).join('') + (Object.keys(rec).length ? '' : '<div class="legend">Sem recordes desde que foram zerados.</div>') + '</div>';
   box.innerHTML = list.map(s => {
     const lanes = s.lanes.map(l => `<div class="ln"><span style="color:${esc(l.color)}">●</span> ${esc(l.name)}: <b>${l.laps.length}</b> voltas • melhor <b>${fmt(l.best)}</b>${l.pos ? ' • ' + l.pos + '.º' : ''}${l.jump ? ' • falsa partida' : ''}</div>`).join('');
     const maxN = Math.max(...s.lanes.map(l => l.laps.length));
@@ -959,6 +969,7 @@ $('#histList').addEventListener('click', async e => {
   if (d && confirm('Apagar esta sessão? Não é possível desfazer.')) { await DB.del(+d.dataset.del); renderHistory(); }
 });
 $('#btnCsvAll').onclick = () => { if (!histCache.length) return toast('Histórico vazio.'); download('ninco-voltas.csv', csvFor(histCache.slice().reverse())); };
+$('#btnRecReset').onclick = resetRecords;
 $('#btnClearAll').onclick = async () => { if (histCache.length && confirm('Apagar todo o histórico? Não é possível desfazer.')) { await DB.clear(); renderHistory(); } };
 
 /* ---------------- tabs / global ---------------- */
