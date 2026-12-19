@@ -60,10 +60,11 @@ nav button.on{background:var(--panel2);border-color:#555;font-weight:700}
 .lane{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:10px;min-width:0;position:relative}
 .lane.flash{animation:fl .35s}
 @keyframes fl{from{background:color-mix(in srgb,var(--c) 45%,var(--panel))}to{background:var(--panel)}}
-.lhead{display:flex;align-items:center;gap:8px;font-weight:700}
-.lhead .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.lhead{display:flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(18px,5vw,26px)}
+.lhead .dot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c)}
 .lhead .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lhead .pos{margin-left:auto;background:var(--acc);color:#111;border-radius:6px;padding:0 6px;font-size:13px}
+.lhead .pos{margin-left:auto;flex:none;background:#3a3f48;color:#fff;border-radius:8px;padding:2px 10px;font:800 clamp(20px,5.5vw,30px)/1.1 var(--mono)}
+.lhead .pos.p1{background:var(--acc);color:#111}.lhead .pos.fin::after{content:' 🏁';font-size:.7em}
 .lhead .fp{background:var(--bad);color:#fff;border-radius:6px;padding:0 6px;font-size:11px}
 .lapsbig{font:800 clamp(38px,11vw,72px)/1 var(--mono);margin:6px 0 2px}
 .lapsbig small{font-size:.4em;color:var(--mut);font-weight:600}
@@ -73,6 +74,24 @@ nav button.on{background:var(--panel2);border-color:#555;font-weight:700}
 .recl{font:12px var(--mono);color:var(--mut);margin-top:6px}.recl b{color:var(--lr)}.recl b.a{color:var(--ar)}
 .lane.rec{animation:rc 1.6s}@keyframes rc{0%,30%{background:color-mix(in srgb,var(--rc) 55%,var(--panel));box-shadow:0 0 30px var(--rc)}to{background:var(--panel);box-shadow:none}}
 #recBanner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);padding:18px 28px;border-radius:16px;font:800 clamp(22px,7vw,44px)/1.1 var(--mono);text-align:center;color:#111;background:var(--rc);box-shadow:0 0 60px var(--rc);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:55;max-width:92vw}
+#bestLbl{font:600 14px var(--mono);color:var(--mut)}#bestLbl b{color:var(--fl)}
+#finish{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:58;display:flex;align-items:center;justify-content:center;padding:16px}
+#finish.hidden{display:none}
+.fcard{width:min(600px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;text-align:center;animation:pop .35s}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.flag{height:28px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/28px 28px;border-radius:18px 18px 0 0}
+.fcard h2{margin:14px 0 2px;font-size:15px;letter-spacing:.12em;color:var(--mut)}
+.fwin{font:900 clamp(34px,10vw,64px)/1.05 -apple-system,sans-serif;margin:6px 12px;color:var(--wc);text-shadow:0 0 28px var(--wc)}
+.fsub{font:600 16px var(--mono);color:var(--acc);margin-bottom:12px}
+.ftable{width:calc(100% - 24px);margin:0 12px 10px;border-collapse:collapse;font:15px var(--mono);text-align:left}
+.ftable th{font:600 11px -apple-system,sans-serif;color:var(--mut);text-transform:uppercase;padding:4px 6px;border-bottom:1px solid var(--line)}
+.ftable td{padding:8px 6px;border-bottom:1px solid #22262d}
+.ftable td.p{font-weight:800;font-size:20px}
+.ftable td.n{font:700 17px -apple-system,sans-serif}
+.ffl{font:14px var(--mono);color:var(--mut);margin:4px 12px 14px}.ffl b{color:var(--fl)}
+.fcard button{margin:0 0 16px}
+body.fs .lhead{font-size:clamp(22px,min(5.5vw,5vh),44px)}
+body.fs .lhead .pos{font-size:clamp(22px,min(6vw,6vh),48px)}
 #recBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#recBanner small{display:block;font-size:.5em;font-weight:700;margin-top:4px}
 .cur{font:13px var(--mono);color:var(--mut);margin-bottom:6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:1px solid var(--line);padding-top:6px}
@@ -187,6 +206,7 @@ body.fs .controls button{padding:10px;min-width:90px}
     <div class="status">
       <span class="mode" id="modeLbl">Parado</span>
       <span id="leaderLbl" class="legend"></span>
+      <span id="bestLbl"></span>
       <span class="clock" id="raceClock">0.000</span>
     </div>
     <div class="lanes" id="lanes"></div>
@@ -290,6 +310,7 @@ body.fs .controls button{padding:10px;min-width:90px}
 <div id="toast"></div>
 <button id="fsExit">✕ Sair</button>
 <div id="recBanner"></div>
+<div id="finish" class="hidden"><div class="fcard" id="fcard"></div></div>
 
 <script>
 "use strict";
@@ -649,15 +670,55 @@ function onCross(i, t) {
     beep(tone, .09);
     say(L.name + ', ' + speakTime(lap));
   }
+  if (s.mode === 'race' && !s.lastLapCalled && L.laps.length === s.raceLaps - 1 && s.raceLaps > 1) {
+    s.lastLapCalled = true;
+    setTimeout(() => { fanfare([1047, 1047, 1047], 160, .25); recordFx(i, '#ffffff', 'ÚLTIMA VOLTA!', L.name + ' na frente'); say('Última volta!'); }, tag === 'ar' || tag === 'lr' ? 2300 : 0);
+  }
   if (s.mode === 'race' && L.laps.length >= s.raceLaps) {
-    L.finished = true; L.pos = ++s.finishCount;
-    toast(L.name + ' termina em ' + L.pos + '.º lugar');
-    if (L.pos === 1) { say(L.name + ' vence a corrida'); beep(1568, .4, .25); }
+    L.finished = true; L.pos = ++s.finishCount; L.total = t - s.startT;
+    if (L.pos === 1) {
+      fanfare([523, 659, 784, 1047, 784, 1047], 150, .6);
+      recordFx(i, L.color, '🏁 ' + L.name + ' VENCE!', 'Tempo ' + fmt(L.total));
+      say(L.name + ' vence a corrida!');
+    } else toast(L.name + ' termina em ' + L.pos + '.º lugar');
     if (s.lanes.every(x => x.finished)) { renderAll(); return endSession(); }
   }
   renderAll();
 }
 
+/* final classification: finishers by position, then by laps done and last crossing */
+function standings(s) {
+  const rows = s.lanes.map((L, i) => ({ i, L, n: L.laps.length, last: L.cross.length ? L.cross[L.cross.length - 1] : Infinity,
+    total: L.finished ? L.total : (L.cross.length ? L.cross[L.cross.length - 1] - L.firstCross : null) }));
+  rows.sort((a, b) => (a.L.pos || 99) - (b.L.pos || 99) || b.n - a.n || a.last - b.last);
+  rows.forEach((r, k) => {
+    r.place = k + 1;
+    if (k === 0) { r.gap = ''; return; }
+    const lead = rows[0], dl = lead.n - r.n;
+    r.gap = dl > 0 ? '+' + dl + (dl === 1 ? ' volta' : ' voltas') : (r.total != null && lead.total != null ? fmtD(r.total - lead.total) : '');
+  });
+  return rows;
+}
+function showFinish(s) {
+  const rows = standings(s), w = rows[0], someone = s.lanes.some(l => l.finished);
+  let fl = null; s.lanes.forEach(L => { if (L.best != null && (!fl || L.best < fl.t)) fl = { t: L.best, name: L.name }; });
+  const card = $('#fcard');
+  card.style.setProperty('--wc', w.L.color);
+  card.innerHTML = `<div class="flag"></div>
+    <h2>${someone ? 'CORRIDA TERMINADA' : 'CORRIDA INTERROMPIDA'} • ${s.raceLaps} VOLTAS</h2>
+    <div class="fwin"></div>
+    <div class="fsub">${someone ? 'VENCEDOR • ' + fmt(w.total) : 'na frente quando a corrida parou'}</div>
+    <table class="ftable"><tr><th>Pos</th><th>Piloto</th><th>Voltas</th><th>Tempo</th><th>Melhor</th><th>Dif.</th></tr>
+    ${rows.map(r => `<tr><td class="p">P${r.place}</td><td class="n" style="color:${esc(r.L.color)}"></td><td>${r.n}</td><td>${r.L.finished ? fmt(r.total) : 'não terminou'}</td><td>${fmt(r.L.best)}</td><td>${r.gap}</td></tr>`).join('')}
+    </table>
+    ${fl ? `<div class="ffl">Volta mais rápida: <b>${fmt(fl.t)}</b> • <span></span></div>` : ''}
+    <button class="pri" id="btnFinClose">Fechar</button>`;
+  card.querySelector('.fwin').textContent = (someone ? '🏆 ' : '') + w.L.name;
+  card.querySelectorAll('.ftable td.n').forEach((td, k) => td.textContent = rows[k].L.name);
+  if (fl) card.querySelector('.ffl span').textContent = fl.name;
+  $('#btnFinClose').onclick = () => $('#finish').classList.add('hidden');
+  $('#finish').classList.remove('hidden');
+}
 function startPractice() {
   audio();
   if (!camOn) toast('Câmara desligada — só funciona a simulação.');
@@ -698,6 +759,7 @@ async function endSession() {
   if (session.phase === 'countdown') { session = null; renderAll(); return; }
   session.phase = 'done'; session.endT = performance.now();
   renderAll();
+  if (session.mode === 'race' && session.lanes.some(l => l.laps.length)) setTimeout(() => showFinish(session), session.lanes.some(l => l.finished) ? 1800 : 0);
   await persist(session);
 }
 
@@ -733,7 +795,9 @@ async function persist(s) {
     id: s.id, date: s.date, mode: s.mode, raceLaps: s.mode === 'race' ? s.raceLaps : null,
     fps: Math.round(fps * 10) / 10, clock: tsSrc,
     lanes: s.lanes.map(l => ({ name: l.name, color: l.color, laps: l.laps.map(x => Math.round(x * 10) / 10),
-      best: l.best, pos: l.pos, jump: l.jump, recFrom: l.recFrom || 0 }))
+      best: l.best, pos: l.pos, jump: l.jump, recFrom: l.recFrom || 0,
+      total: l.finished ? Math.round(l.total) : (l.cross.length ? Math.round(l.cross[l.cross.length - 1] - l.firstCross) : null) })),
+    place: s.mode === 'race' ? standings(s).map(r => r.i) : null
   };
   try { await DB.put(rec); toast('Sessão guardada no histórico'); } catch (e) { toast('Erro ao guardar: ' + e.message); }
   renderHistory();
@@ -811,7 +875,7 @@ function renderLane(i) {
   E.sa.textContent = n ? fmt(L.laps.reduce((a, b) => a + b, 0) / n) : '—';
   E.st.textContent = n ? fmt(L.cross[n - 1] - L.firstCross) : '—';
   E.fp.hidden = !L.jump;
-  E.pos.hidden = !L.pos; E.pos.textContent = L.pos ? L.pos + '.º' : '';
+  E.pos.hidden = !L.pos; E.pos.textContent = L.pos ? 'P' + L.pos : ''; E.pos.className = 'pos' + (L.pos === 1 ? ' p1' : '') + (L.finished ? ' fin' : '');
   if (session.phase === 'countdown') E.cur.textContent = 'volta atual —';
   else if (session.mode === 'practice' && L.lastCross == null) E.cur.textContent = 'à espera da 1.ª passagem';
   let html = '';
@@ -833,6 +897,11 @@ function renderGaps() {
     return A.cross[A.cross.length - 1] - B.cross[B.cross.length - 1];
   });
   const lead = ls[order[0]], back = ls[order[1]];
+  if (session.phase !== 'done') order.forEach((li, k) => {
+    const P = ls[li].pos || (k + 1), E = laneEls[li];
+    E.pos.hidden = false; E.pos.textContent = 'P' + P;
+    E.pos.className = 'pos' + (P === 1 ? ' p1' : '') + (ls[li].finished ? ' fin' : '');
+  });
   if (!lead.laps.length) return;
   $('#leaderLbl').textContent = `Lidera: ${lead.name} • volta ${Math.min(lead.laps.length + 1, session.raceLaps)}/${session.raceLaps}`;
   const k = back.laps.length;
@@ -851,7 +920,15 @@ function renderAll() {
   $('#btnStop').disabled = !running;
   $('#modeLbl').textContent = !s ? 'Parado' : (s.mode === 'race' ? 'Corrida' : 'Treino livre') +
     (s.phase === 'done' ? ' • terminado' : s.phase === 'countdown' ? ' • partida' : '');
+  const bl = $('#bestLbl'); bl.textContent = '';
+  if (s && s.best != null) {
+    const li = s.lanes.findIndex(L => L.best === s.best), L = s.lanes[li];
+    bl.innerHTML = 'Melhor volta: <b></b> • <span></span>';
+    bl.querySelector('b').textContent = fmt(s.best);
+    bl.querySelector('span').textContent = L.name + ' (v' + (L.laps.indexOf(s.best) + 1) + ')';
+  }
   if (s && s.phase === 'done' && s.mode === 'race') {
+    standings(s).forEach(r => { const E = laneEls[r.i]; E.pos.hidden = false; E.pos.textContent = 'P' + r.place; E.pos.className = 'pos' + (r.place === 1 ? ' p1' : '') + (r.L.finished ? ' fin' : ''); });
     const w = s.lanes.find(l => l.pos === 1);
     $('#leaderLbl').textContent = w ? '🏁 Vencedor: ' + w.name : '🏁 Corrida terminada';
   }
@@ -1002,12 +1079,16 @@ async function renderHistory() {
   $('#records').innerHTML = '<div class="card"><h3>Recordes da pista</h3>' + (S.recReset ? `<div class="legend" style="margin:-4px 0 6px">desde ${new Date(S.recReset).toLocaleString('pt-PT')}</div>` : '') + trk + '</div><div class="card"><h3>Recordes por piloto</h3>' + Object.entries(rec).sort((a, b) => a[1].t - b[1].t).map(([n, r]) =>
     `<div class="ln" style="font:14px var(--mono)"><span style="color:${esc(r.c)}">●</span> ${esc(n)} — <b>${fmt(r.t)}</b> <span class="legend">(${new Date(r.d).toLocaleDateString('pt-PT')})</span></div>`).join('') + (Object.keys(rec).length ? '' : '<div class="legend">Sem recordes desde que foram zerados.</div>') + '</div>';
   box.innerHTML = list.map(s => {
-    const lanes = s.lanes.map(l => `<div class="ln"><span style="color:${esc(l.color)}">●</span> ${esc(l.name)}: <b>${l.laps.length}</b> voltas • melhor <b>${fmt(l.best)}</b>${l.pos ? ' • ' + l.pos + '.º' : ''}${l.jump ? ' • falsa partida' : ''}</div>`).join('');
+    const tot = l => l.total != null ? l.total : (l.laps.length ? l.laps.reduce((a, b) => a + b, 0) : null);
+    const ordIdx = s.place || s.lanes.map((_, i) => i);
+    const lanes = ordIdx.map((li, k) => { const l = s.lanes[li]; return `<div class="ln">${s.mode === 'race' ? '<b>P' + (k + 1) + '</b> ' : ''}<span style="color:${esc(l.color)}">●</span> ${esc(l.name)}: <b>${l.laps.length}</b> voltas • tempo <b>${fmt(tot(l))}</b> • melhor <b>${fmt(l.best)}</b>${s.mode === 'race' && !l.pos && s.lanes.some(x => x.pos) ? ' • não terminou' : ''}${l.jump ? ' • falsa partida' : ''}</div>`; }).join('');
+    const win = s.mode === 'race' ? s.lanes.find(l => l.pos === 1) : null;
+    const raceT = s.mode === 'race' ? (win ? tot(win) : Math.max(...s.lanes.map(l => tot(l) || 0))) : Math.max(...s.lanes.map(l => tot(l) || 0));
     const maxN = Math.max(...s.lanes.map(l => l.laps.length));
     let tbl = '<table><tr><th>Volta</th>' + s.lanes.map(l => `<th>${esc(l.name)}</th>`).join('') + '</tr>';
     for (let k = 0; k < maxN; k++) tbl += `<tr><td>${k + 1}</td>` + s.lanes.map(l => `<td>${l.laps[k] != null ? fmt(l.laps[k]) : ''}</td>`).join('') + '</tr>';
     tbl += '</table>';
-    return `<div class="hs"><div class="h"><span class="d">${new Date(s.date).toLocaleString('pt-PT')}</span><span class="m">${s.mode === 'race' ? 'Corrida ' + s.raceLaps + ' voltas' : 'Treino'}</span>
+    return `<div class="hs"><div class="h"><span class="d">${new Date(s.date).toLocaleString('pt-PT')}</span><span class="m">${s.mode === 'race' ? 'Corrida ' + s.raceLaps + ' voltas' : 'Treino'}</span><span class="ln" style="margin:0">${s.mode === 'race' ? 'Tempo de corrida' : 'Duração'} <b>${fmt(raceT || null)}</b>${win ? ' • 🏆 ' + esc(win.name) : ''}</span>
       <span class="btns"><button class="sm" data-csv="${s.id}">CSV</button><button class="sm" data-del="${s.id}">Apagar</button></span></div>
       ${lanes}<details><summary>Ver voltas${s.fps ? ' • ' + s.fps + ' fps' : ''}</summary>${tbl}</details></div>`;
   }).join('');
