@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0d10">
+<title>Ninco Lap Timer</title>
+<style>
+:root{
+  --bg:#0b0d10; --panel:#14171c; --panel2:#1b1f26; --line:#2a2f38; --txt:#e9edf2; --mut:#8a93a0;
+  --acc:#ffcc00; --ok:#30d158; --pb:#30d158; --fl:#bf5af2; --bad:#ff453a;
+  --mono: ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.4}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+button.stop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
+button.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.wrap{max-width:1100px;margin:0 auto;padding:10px}
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 10px}
+header h1{font-size:17px;margin:0;letter-spacing:.08em;font-weight:800}
+header h1 span{color:var(--acc)}
+.chip{margin-left:auto;font:12px var(--mono);color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:4px 10px;white-space:nowrap}
+.chip b{color:var(--txt)}
+.checker{height:6px;background:repeating-linear-gradient(90deg,#fff 0 6px,#000 6px 12px);opacity:.25;border-radius:3px;margin-bottom:10px}
+
+/* camera */
+.cam{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:10px}
+.camwrap{position:relative;width:100%;height:26vh;min-height:150px;background:#000;border-radius:10px;overflow:hidden}
+body.setup .camwrap{height:52vh;min-height:240px}
+.camwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.camwrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none}
+.camwrap.drawing canvas{pointer-events:auto;cursor:crosshair}
+#camMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--mut);font-size:14px}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.meter{font:12px var(--mono);color:var(--mut)}
+.meter .bar{position:relative;height:8px;background:#000;border-radius:4px;overflow:hidden;margin-top:3px}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--c);opacity:.55}
+.meter.on .fill{opacity:1}
+.meter .thr{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+
+/* tabs */
+nav{display:flex;gap:6px;margin-bottom:10px}
+nav button{flex:1;background:transparent}
+nav button.on{background:var(--panel2);border-color:#555;font-weight:700}
+.tab{display:none}.tab.on{display:block}
+
+/* race */
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.status .clock{font:700 20px var(--mono);margin-left:auto}
+.status .mode{font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lane{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:10px;min-width:0;position:relative}
+.lane.flash{animation:fl .35s}
+@keyframes fl{from{background:color-mix(in srgb,var(--c) 45%,var(--panel))}to{background:var(--panel)}}
+.lhead{display:flex;align-items:center;gap:8px;font-weight:700}
+.lhead .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.lhead .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lhead .pos{margin-left:auto;background:var(--acc);color:#111;border-radius:6px;padding:0 6px;font-size:13px}
+.lhead .fp{background:var(--bad);color:#fff;border-radius:6px;padding:0 6px;font-size:11px}
+.lapsbig{font:800 clamp(38px,11vw,72px)/1 var(--mono);margin:6px 0 2px}
+.lapsbig small{font-size:.4em;color:var(--mut);font-weight:600}
+.lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.last{font:700 clamp(24px,7vw,42px)/1.1 var(--mono)}
+.last.pb{color:var(--pb)}.last.fl{color:var(--fl)}
+.cur{font:13px var(--mono);color:var(--mut);margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-top:1px solid var(--line);padding-top:6px}
+.stats b{display:block;font:600 14px var(--mono);color:var(--txt)}
+.stats div{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.gap{font:12px var(--mono);color:var(--mut);min-height:16px;margin-top:4px}
+ol.laplist{list-style:none;margin:8px 0 0;padding:0;max-height:34vh;overflow:auto;font:13px var(--mono)}
+ol.laplist li{display:flex;gap:8px;padding:3px 2px;border-bottom:1px solid #1f232a}
+ol.laplist li .n{color:var(--mut);width:28px}
+ol.laplist li .t{flex:1}
+ol.laplist li .d{color:var(--mut)}
+ol.laplist li.pb .t{color:var(--pb)} ol.laplist li.fl .t{color:var(--fl)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.controls button{flex:1;min-width:120px;padding:14px}
+.legend{font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px;vertical-align:0}
+
+/* setup */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.row label{color:var(--mut);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select,input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=color]{width:42px;height:36px;border:none;background:none;padding:0}
+.rng{margin-bottom:10px}
+.rng .top{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.rng .top b{color:var(--txt);font-family:var(--mono)}
+.info{font:12px var(--mono);color:var(--mut);white-space:pre-line}
+.tips{font-size:13px;color:var(--mut);margin:0;padding-left:18px}
+.tips li{margin-bottom:5px}
+button.sel{outline:2px solid var(--acc)}
+
+/* history */
+.hs{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.hs .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hs .h .d{font-weight:700}
+.hs .h .m{font-size:12px;color:var(--acc);text-transform:uppercase}
+.hs .h .btns{margin-left:auto;display:flex;gap:6px}
+.hs .ln{font:13px var(--mono);color:var(--mut);margin-top:4px}
+.hs .ln b{color:var(--txt)}
+.hs details{margin-top:6px;font:12px var(--mono)}
+.hs table{border-collapse:collapse;margin-top:6px}
+.hs td,.hs th{padding:2px 10px 2px 0;text-align:left}
+.empty{color:var(--mut);text-align:center;padding:30px}
+
+/* lights */
+#lights{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:50}
+#lights.hidden{display:none}
+.lightbox{display:flex;gap:min(3vw,18px);background:#111;padding:16px 20px;border-radius:16px;border:2px solid #333}
+.lightbox i{width:min(13vw,72px);height:min(13vw,72px);border-radius:50%;background:#2a0000;box-shadow:inset 0 0 12px #000}
+.lightbox i.on{background:#ff2a1a;box-shadow:0 0 30px #ff2a1a,inset 0 0 10px #a00}
+.lightbox.go i{background:#30d158;box-shadow:0 0 30px #30d158}
+#lightsTxt{font:800 28px var(--mono);letter-spacing:.1em}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;border:1px solid #444;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.warn{background:#3a1a00;border:1px solid #7a4000;color:#ffcc80;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+@media (max-width:420px){.lane{padding:8px}.stats b{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NINCO <span>LAP TIMER</span></h1>
+    <div class="chip" id="fpsChip">câmara <b>desligada</b></div>
+  </header>
+  <div class="checker"></div>
+  <div id="secureWarn" class="warn" hidden>Esta página não está num endereço seguro (HTTPS). O Safari só dá acesso à câmara em HTTPS.</div>
+
+  <section class="cam">
+    <div class="camwrap" id="camwrap">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div id="camMsg">Toca em <b>&nbsp;Ligar câmara&nbsp;</b> no separador Configurar.</div>
+    </div>
+    <div class="meters" id="meters"></div>
+  </section>
+
+  <nav>
+    <button data-tab="race" class="on">Corrida</button>
+    <button data-tab="setup">Configurar</button>
+    <button data-tab="history">Histórico</button>
+  </nav>
+
+  <!-- RACE -->
+  <section class="tab on" id="tab-race">
+    <div class="status">
+      <span class="mode" id="modeLbl">Parado</span>
+      <span id="leaderLbl" class="legend"></span>
+      <span class="clock" id="raceClock">0.000</span>
+    </div>
+    <div class="lanes" id="lanes"></div>
+    <div class="controls">
+      <button class="pri" id="btnPractice">Treino livre</button>
+      <button class="pri" id="btnRace">Corrida (<span id="raceLapsLbl">10</span> voltas)</button>
+      <button class="stop" id="btnStop" disabled>Parar e guardar</button>
+    </div>
+    <div class="legend"><i style="background:var(--fl)"></i>volta mais rápida da sessão <i style="background:var(--pb)"></i>melhor volta pessoal</div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="tab" id="tab-setup">
+    <div class="card">
+      <h3>Câmara</h3>
+      <div class="row">
+        <button class="pri" id="btnCam">Ligar câmara</button>
+        <select id="selDevice"><option value="">Câmara traseira (auto)</option></select>
+      </div>
+      <div class="row">
+        <label>FPS pedido</label>
+        <select id="selFps"><option>30</option><option>60</option><option>120</option><option>240</option></select>
+        <label>Resolução</label>
+        <select id="selRes"><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option></select>
+      </div>
+      <div class="info" id="camInfo">—</div>
+    </div>
+
+    <div class="card">
+      <h3>Zonas de deteção (linha de meta)</h3>
+      <div class="row">
+        <button id="btnZone0">Desenhar zona Faixa 1</button>
+        <button id="btnZone1">Desenhar zona Faixa 2</button>
+        <button id="btnCal">Recalibrar fundo</button>
+      </div>
+      <p class="legend" style="margin:0">Toca num botão e arrasta o dedo sobre a imagem para desenhar um retângulo estreito sobre a meta, a cobrir a largura de cada faixa. Antes de calibrar, tira os carros das zonas.</p>
+    </div>
+
+    <div class="card">
+      <h3>Sensibilidade</h3>
+      <div class="rng"><div class="top"><span>Limiar de deteção (% da zona alterada)</span><b id="vSens"></b></div><input type="range" id="rSens" min="3" max="60" step="1"></div>
+      <div class="rng"><div class="top"><span>Contraste mínimo por píxel</span><b id="vPix"></b></div><input type="range" id="rPix" min="8" max="90" step="1"></div>
+      <div class="rng"><div class="top"><span>Volta mínima (ignora passagens mais rápidas)</span><b id="vMin"></b></div><input type="range" id="rMin" min="0.5" max="10" step="0.1"></div>
+      <p class="legend" style="margin:0">As barras por baixo da câmara mostram em tempo real quanto cada zona mudou; a linha branca é o limiar. Sem carro a barra deve ficar perto de zero; com o carro deve passar bem a linha.</p>
+    </div>
+
+    <div class="card">
+      <h3>Pilotos e corrida</h3>
+      <div class="grid2" id="driverRows"></div>
+      <div class="row" style="margin-top:10px">
+        <label>Voltas da corrida</label><input type="number" id="inLaps" min="1" max="999" style="width:80px">
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="chkSound"> Sinal sonoro em cada volta</label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="chkVoice"> Anunciar o tempo por voz</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Teste sem carros</h3>
+      <div class="row">
+        <button id="sim0">Simular passagem Faixa 1</button>
+        <button id="sim1">Simular passagem Faixa 2</button>
+      </div>
+      <p class="legend" style="margin:0">Num computador também podes usar as teclas 1 e 2.</p>
+    </div>
+
+    <div class="card">
+      <h3>Dicas de montagem</h3>
+      <ul class="tips">
+        <li>Fixa o iPhone num suporte por cima da meta, a apontar a direito para baixo. Qualquer vibração da mesa provoca falsas deteções.</li>
+        <li>Luz forte e constante ajuda: mais luz permite à câmara usar exposições curtas e manter os FPS altos.</li>
+        <li>Se o carro tiver uma cor parecida com a pista, cola fita branca na pista por baixo da zona para dar contraste.</li>
+        <li>Zonas estreitas no sentido da marcha dão tempos mais consistentes. O tempo é interpolado entre frames para ganhar precisão.</li>
+        <li>Em <i>Configurar</i> vês os FPS reais. A 60 fps a resolução de cada frame é ~17 ms; a interpolação reduz o erro típico para poucos milissegundos.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="tab" id="tab-history">
+    <div class="controls">
+      <button id="btnCsvAll">Exportar tudo (CSV)</button>
+      <button id="btnClearAll">Apagar histórico</button>
+    </div>
+    <div id="records"></div>
+    <div id="histList"></div>
+  </section>
+</div>
+
+<div id="lights" class="hidden">
+  <div class="lightbox" id="lightbox"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="lightsTxt">PREPARAR</div>
+  <button id="btnAbort">Cancelar</button>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const video = $('#video'), overlay = $('#overlay'), camwrap = $('#camwrap');
+const octx = overlay.getContext('2d');
+
+/* ---------------- settings ---------------- */
+const LS_KEY = 'ninco-laptimer-v1';
+const DEF = {
+  lanes: [
+    { name: 'Faixa 1', color: '#ff3b30', zone: { x: .18, y: .45, w: .28, h: .07 } },
+    { name: 'Faixa 2', color: '#0a84ff', zone: { x: .54, y: .45, w: .28, h: .07 } }
+  ],
+  sens: 15, pix: 28, minLap: 1.5, raceLaps: 10, fps: '60', res: '720',
+  sound: true, voice: false, deviceId: ''
+};
+function loadSettings() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (o) return Object.assign({}, DEF, o, {
+      lanes: DEF.lanes.map((l, i) => {
+        const ol = (o.lanes && o.lanes[i]) || {};
+        return Object.assign({}, l, ol, { zone: Object.assign({}, l.zone, ol.zone || {}) });
+      })
+    });
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEF));
+}
+let S = loadSettings();
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------------- utils ---------------- */
+function fmt(ms) {
+  if (ms == null || !isFinite(ms)) return '—';
+  const s = ms / 1000;
+  if (s < 60) return s.toFixed(3);
+  const m = Math.floor(s / 60);
+  return m + ':' + (s - m * 60).toFixed(3).padStart(6, '0');
+}
+function fmtD(ms) { return (ms >= 0 ? '+' : '−') + Math.abs(ms / 1000).toFixed(3); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
+
+/* ---------------- audio / voice ---------------- */
+let actx = null;
+function audio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (actx && actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function beep(freq = 880, dur = .08, vol = .2, force = false) {
+  if (!S.sound && !force) return;
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = 'square'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+function say(txt) {
+  if (!S.voice || !('speechSynthesis' in window)) return;
+  try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-PT'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+function speakTime(ms) { return (ms / 1000).toFixed(2).replace('.', ' vírgula '); }
+
+/* ---------------- wake lock ---------------- */
+let wl = null;
+async function wake() { try { if ('wakeLock' in navigator && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch (e) {} }
+function unwake() { try { wl && wl.release(); } catch (e) {} wl = null; }
+
+/* ---------------- camera ---------------- */
+let stream = null, camOn = false, loopId = 0;
+let fps = 0, fpsFrames = 0, fpsT0 = 0, tsSrc = '—', lastMt = -1, mtOffset = null;
+
+async function startCamera() {
+  audio();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('#camMsg').textContent = 'Este browser não dá acesso à câmara. Abre a página num endereço HTTPS no Safari.'; return;
+  }
+  stopCamera(true);
+  const h = +S.res, w = Math.round(h * 16 / 9);
+  const v = { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: +S.fps } };
+  if (S.deviceId) v.deviceId = { exact: S.deviceId }; else v.facingMode = { ideal: 'environment' };
+  $('#camMsg').textContent = 'A abrir a câmara…';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: v });
+  } catch (e) {
+    if (S.deviceId) { S.deviceId = ''; save(); return startCamera(); }
+    $('#camMsg').textContent = 'Não foi possível abrir a câmara (' + e.name + '). Confirma a autorização nas definições do Safari.';
+    return;
+  }
+  video.srcObject = stream;
+  try { await video.play(); } catch (e) {}
+  if (video.readyState < 1) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
+  camOn = true; mtOffset = null; lastMt = -1; fpsFrames = 0; fpsT0 = performance.now();
+  $('#camMsg').style.display = 'none';
+  $('#btnCam').textContent = 'Desligar câmara';
+  det.forEach(d => { d.key = ''; d.skip = 25; });
+  fillDevices();
+  startLoop();
+  updateCamInfo();
+  wake();
+}
+function stopCamera(silent) {
+  loopId++;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; camOn = false; video.srcObject = null;
+  if (!silent) {
+    $('#camMsg').style.display = 'flex'; $('#camMsg').textContent = 'Câmara desligada.';
+    $('#btnCam').textContent = 'Ligar câmara'; $('#fpsChip').innerHTML = 'câmara <b>desligada</b>';
+  }
+}
+async function fillDevices() {
+  try {
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const sel = $('#selDevice');
+    sel.innerHTML = '<option value="">Câmara traseira (auto)</option>' +
+      list.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Câmara ' + (i + 1))}</option>`).join('');
+    sel.value = S.deviceId || '';
+  } catch (e) {}
+}
+function updateCamInfo() {
+  if (!stream) { $('#camInfo').textContent = '—'; return; }
+  const tr = stream.getVideoTracks()[0];
+  const st = tr && tr.getSettings ? tr.getSettings() : {};
+  $('#camInfo').textContent =
+    `Pedido: ${S.fps} fps • ${S.res}p\n` +
+    `Câmara reporta: ${st.frameRate ? (+st.frameRate).toFixed(0) + ' fps' : '?'} • ${st.width || video.videoWidth}×${st.height || video.videoHeight}\n` +
+    `Medido: ${fps.toFixed(1)} fps • relógio: ${tsSrc}`;
+}
+
+function startLoop() {
+  const my = ++loopId;
+  if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+    const cb = (now, meta) => { if (my !== loopId) return; process(now, meta); video.requestVideoFrameCallback(cb); };
+    video.requestVideoFrameCallback(cb);
+  } else {
+    let lastCT = -1;
+    const cb = now => {
+      if (my !== loopId) return;
+      if (video.currentTime !== lastCT) { lastCT = video.currentTime; process(now, null); }
+      requestAnimationFrame(cb);
+    };
+    requestAnimationFrame(cb);
+  }
+}
+
+/* frame timestamp in the performance.now() clock */
+function frameTime(now, meta) {
+  if (meta && meta.captureTime > 0) { tsSrc = 'captureTime'; return meta.captureTime; }
+  if (meta && typeof meta.mediaTime === 'number') {
+    const mt = meta.mediaTime * 1000;
+    if (mt > lastMt) {
+      lastMt = mt;
+      const off = now - mt;
+      mtOffset = mtOffset == null ? off : Math.min(off, mtOffset + 0.05);
+      tsSrc = 'mediaTime';
+      return mt + mtOffset;
+    }
+  }
+  tsSrc = 'callback';
+  return now;
+}
+
+/* ---------------- detection ---------------- */
+const det = [0, 1].map(() => ({ cv: null, ctx: null, W: 0, H: 0, n: 0, ref: null, cur: null, acc: null,
+  calLeft: 0, skip: 0, active: false, v: 0, lastV: 0, lastT: 0, key: '' }));
+
+function calibrate(i) { const d = det[i]; d.calLeft = 10; d.acc = null; d.active = false; d.v = 0; }
+function calibrateAll() { det.forEach((d, i) => calibrate(i)); toast('A calibrar o fundo…'); }
+
+function process(now, meta) {
+  const t = frameTime(now, meta);
+  fpsFrames++;
+  if (now - fpsT0 >= 1000) {
+    fps = fpsFrames * 1000 / (now - fpsT0); fpsFrames = 0; fpsT0 = now;
+    $('#fpsChip').innerHTML = `<b>${fps.toFixed(0)}</b> fps`;
+    if (document.body.classList.contains('setup')) updateCamInfo();
+  }
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return;
+  for (let i = 0; i < 2; i++) analyze(i, t, vw, vh);
+}
+
+function analyze(i, t, vw, vh) {
+  const d = det[i], z = S.lanes[i].zone;
+  const sx = z.x * vw, sy = z.y * vh, sw = Math.max(2, z.w * vw), sh = Math.max(2, z.h * vh);
+  const key = [z.x, z.y, z.w, z.h, vw, vh].join(',');
+  if (key !== d.key) {
+    const sc = Math.min(1, 64 / Math.max(sw, sh));
+    d.W = Math.max(4, Math.round(sw * sc)); d.H = Math.max(2, Math.round(sh * sc)); d.n = d.W * d.H;
+    d.cv = document.createElement('canvas'); d.cv.width = d.W; d.cv.height = d.H;
+    d.ctx = d.cv.getContext('2d', { willReadFrequently: true });
+    d.cur = new Float32Array(d.n); d.ref = null; d.key = key;
+    if (!d.skip) calibrate(i);
+  }
+  d.ctx.drawImage(video, sx, sy, sw, sh, 0, 0, d.W, d.H);
+  const px = d.ctx.getImageData(0, 0, d.W, d.H).data, cur = d.cur, n = d.n;
+  for (let p = 0, q = 0; p < n; p++, q += 4) cur[p] = 0.299 * px[q] + 0.587 * px[q + 1] + 0.114 * px[q + 2];
+
+  if (d.skip > 0) { d.skip--; if (d.skip === 0) calibrate(i); return; }
+  if (d.calLeft > 0 || !d.ref) {
+    if (!d.acc) d.acc = new Float32Array(n);
+    for (let p = 0; p < n; p++) d.acc[p] += cur[p];
+    if (d.calLeft > 0) d.calLeft--;
+    if (d.calLeft <= 0) {
+      const k = 10; d.ref = new Float32Array(n);
+      for (let p = 0; p < n; p++) d.ref[p] = d.acc[p] / k;
+      d.acc = null; d.lastT = 0;
+    }
+    return;
+  }
+  const ref = d.ref, thr = S.pix;
+  let changed = 0;
+  for (let p = 0; p < n; p++) if (Math.abs(cur[p] - ref[p]) > thr) changed++;
+  const v = changed * 100 / n, sens = S.sens;
+
+  if (!d.active && v >= sens) {
+    d.active = true;
+    // sub-frame interpolation of the threshold crossing
+    let tc = t;
+    if (d.lastT && d.lastV < sens && v > d.lastV && t - d.lastT < 200) tc = d.lastT + (sens - d.lastV) / (v - d.lastV) * (t - d.lastT);
+    onCross(i, tc);
+  } else if (d.active && v < sens * 0.5) {
+    d.active = false;
+  }
+  // slow background adaptation (lighting drift) while the zone is clear
+  if (!d.active && v < sens * 0.3) for (let p = 0; p < n; p++) ref[p] += 0.03 * (cur[p] - ref[p]);
+  d.v = v; d.lastV = v; d.lastT = t;
+}
+
+/* ---------------- session / timing ---------------- */
+let session = null, cdTimers = [];
+function newSession(mode) {
+  return {
+    id: Date.now(), date: new Date().toISOString(), mode, raceLaps: +S.raceLaps, phase: 'idle',
+    startT: null, endT: null, finishCount: 0, best: null, saved: false,
+    lanes: S.lanes.map(l => ({ name: l.name, color: l.color, laps: [], cross: [], lastCross: null, firstCross: null,
+      best: null, finished: false, pos: null, jump: false }))
+  };
+}
+
+function onCross(i, t) {
+  flashLane(i);
+  const s = session;
+  if (!s) return;
+  const L = s.lanes[i];
+  if (s.mode === 'race') {
+    if (s.phase === 'countdown') { if (!L.jump) { L.jump = true; toast('Falsa partida — ' + L.name); renderLane(i); } return; }
+    if (s.phase !== 'running' || L.finished) return;
+  } else if (s.phase !== 'running') return;
+
+  if (L.lastCross == null) { // practice: first crossing starts timing
+    L.lastCross = L.firstCross = t; beep(660, .06); renderLane(i); return;
+  }
+  const lap = t - L.lastCross;
+  if (lap < S.minLap * 1000) return;
+  L.laps.push(lap); L.cross.push(t); L.lastCross = t;
+  let tone = 880;
+  if (L.best == null || lap < L.best) { L.best = lap; tone = 1046; }
+  if (s.best == null || lap < s.best) { s.best = lap; tone = 1318; }
+  beep(tone, .09);
+  say(L.name + ', ' + speakTime(lap));
+  if (s.mode === 'race' && L.laps.length >= s.raceLaps) {
+    L.finished = true; L.pos = ++s.finishCount;
+    toast(L.name + ' termina em ' + L.pos + '.º lugar');
+    if (L.pos === 1) { say(L.name + ' vence a corrida'); beep(1568, .4, .25); }
+    if (s.lanes.every(x => x.finished)) { renderAll(); return endSession(); }
+  }
+  renderAll();
+}
+
+function startPractice() {
+  audio();
+  if (!camOn) toast('Câmara desligada — só funciona a simulação.');
+  session = newSession('practice'); session.phase = 'running'; session.startT = performance.now();
+  wake(); renderAll();
+}
+function startRace() {
+  audio();
+  if (!camOn) toast('Câmara desligada — só funciona a simulação.');
+  session = newSession('race'); session.phase = 'countdown';
+  const lb = $('#lightbox'), lamps = lb.querySelectorAll('i');
+  lb.classList.remove('go'); lamps.forEach(l => l.classList.remove('on'));
+  $('#lightsTxt').textContent = 'PREPARAR'; $('#lights').classList.remove('hidden');
+  cdTimers.forEach(clearTimeout); cdTimers = [];
+  for (let k = 0; k < 5; k++) cdTimers.push(setTimeout(() => { lamps[k].classList.add('on'); beep(440, .15, .25, true); }, 1000 * (k + 1)));
+  cdTimers.push(setTimeout(go, 5000 + 600 + Math.random() * 1400));
+  wake(); renderAll();
+}
+function go() {
+  if (!session || session.phase !== 'countdown') return;
+  const t = performance.now();
+  session.startT = t; session.phase = 'running';
+  session.lanes.forEach(L => { L.lastCross = t; L.firstCross = t; });
+  $('#lightbox').classList.add('go'); $('#lightbox').querySelectorAll('i').forEach(l => l.classList.remove('on'));
+  $('#lightsTxt').textContent = 'GO!';
+  beep(1320, .4, .3, true);
+  cdTimers.push(setTimeout(() => $('#lights').classList.add('hidden'), 800));
+  renderAll();
+}
+function abortCountdown() {
+  cdTimers.forEach(clearTimeout); cdTimers = [];
+  $('#lights').classList.add('hidden');
+  if (session && session.phase === 'countdown') { session = null; renderAll(); }
+}
+async function endSession() {
+  if (!session) return;
+  cdTimers.forEach(clearTimeout); cdTimers = []; $('#lights').classList.add('hidden');
+  if (session.phase === 'countdown') { session = null; renderAll(); return; }
+  session.phase = 'done'; session.endT = performance.now();
+  renderAll();
+  await persist(session);
+}
+
+/* ---------------- storage ---------------- */
+const DB = {
+  db: null, mem: [],
+  open() {
+    return new Promise((res, rej) => {
+      if (this.db) return res(this.db);
+      if (!('indexedDB' in window)) return rej(new Error('sem IndexedDB'));
+      const r = indexedDB.open('ninco-laptimer', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('sessions', { keyPath: 'id' });
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async tx(mode, fn) {
+    let db; try { db = await this.open(); } catch (e) { return fn(null); }
+    return new Promise((res, rej) => {
+      const tx = db.transaction('sessions', mode), st = tx.objectStore('sessions');
+      const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error);
+    });
+  },
+  async put(s) { const r = await this.tx('readwrite', st => st ? st.put(s) : (this.mem = this.mem.filter(x => x.id !== s.id).concat(s), null)); return r; },
+  async all() { const r = await this.tx('readonly', st => st ? st.getAll() : null); return r || this.mem.slice(); },
+  async del(id) { await this.tx('readwrite', st => st ? st.delete(id) : (this.mem = this.mem.filter(x => x.id !== id), null)); },
+  async clear() { await this.tx('readwrite', st => st ? st.clear() : (this.mem = [], null)); }
+};
+async function persist(s) {
+  if (!s || s.saved || !s.lanes.some(l => l.laps.length)) return;
+  s.saved = true;
+  const rec = {
+    id: s.id, date: s.date, mode: s.mode, raceLaps: s.mode === 'race' ? s.raceLaps : null,
+    fps: Math.round(fps * 10) / 10, clock: tsSrc,
+    lanes: s.lanes.map(l => ({ name: l.name, color: l.color, laps: l.laps.map(x => Math.round(x * 10) / 10),
+      best: l.best, pos: l.pos, jump: l.jump }))
+  };
+  try { await DB.put(rec); toast('Sessão guardada no histórico'); } catch (e) { toast('Erro ao guardar: ' + e.message); }
+  renderHistory();
+}
+
+/* ---------------- CSV ---------------- */
+function csvFor(list) {
+  const dec = x => (x / 1000).toFixed(3).replace('.', ',');
+  const rows = ['sessao;data;modo;faixa;piloto;volta;tempo_s;acumulado_s;posicao'];
+  list.forEach(s => {
+    const d = new Date(s.date).toLocaleString('pt-PT');
+    s.lanes.forEach((l, li) => {
+      let acc = 0;
+      l.laps.forEach((x, k) => {
+        acc += x;
+        rows.push([s.id, d, s.mode === 'race' ? 'corrida' : 'treino', li + 1, '"' + l.name.replace(/"/g, '""') + '"', k + 1, dec(x), dec(acc), l.pos || ''].join(';'));
+      });
+    });
+  });
+  return rows.join('\r\n');
+}
+function download(name, text) {
+  const blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ---------------- UI: lanes ---------------- */
+const laneEls = [];
+function buildLanes() {
+  const box = $('#lanes'); box.innerHTML = ''; laneEls.length = 0;
+  const mb = $('#meters'); mb.innerHTML = '';
+  S.lanes.forEach((l, i) => {
+    const el = document.createElement('div'); el.className = 'lane'; el.style.setProperty('--c', l.color);
+    el.innerHTML = `<div class="lhead"><span class="dot"></span><span class="nm"></span><span class="fp" hidden>FP</span><span class="pos" hidden></span></div>
+      <div class="lbl">Voltas</div><div class="lapsbig">0</div>
+      <div class="lbl">Última volta</div><div class="last">—</div>
+      <div class="cur">volta atual —</div>
+      <div class="stats"><div>Melhor<b class="sb">—</b></div><div>Média<b class="sa">—</b></div><div>Total<b class="st">—</b></div></div>
+      <div class="gap"></div><ol class="laplist"></ol>`;
+    box.appendChild(el);
+    laneEls.push({ el, nm: el.querySelector('.nm'), fp: el.querySelector('.fp'), pos: el.querySelector('.pos'),
+      laps: el.querySelector('.lapsbig'), last: el.querySelector('.last'), cur: el.querySelector('.cur'),
+      sb: el.querySelector('.sb'), sa: el.querySelector('.sa'), st: el.querySelector('.st'),
+      gap: el.querySelector('.gap'), list: el.querySelector('.laplist') });
+    const m = document.createElement('div'); m.className = 'meter'; m.style.setProperty('--c', l.color);
+    m.innerHTML = `<span class="ml"></span><div class="bar"><div class="fill"></div><div class="thr"></div></div>`;
+    mb.appendChild(m);
+    laneEls[i].meter = m;
+  });
+}
+function flashLane(i) {
+  const e = laneEls[i] && laneEls[i].el; if (!e) return;
+  e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash');
+}
+function renderLane(i) {
+  const E = laneEls[i], cfg = S.lanes[i];
+  const L = session ? session.lanes[i] : null;
+  E.nm.textContent = L ? L.name : cfg.name;
+  E.el.style.setProperty('--c', cfg.color);
+  if (!L) {
+    E.laps.innerHTML = '0'; E.last.textContent = '—'; E.last.className = 'last'; E.cur.textContent = 'volta atual —';
+    E.sb.textContent = E.sa.textContent = E.st.textContent = '—'; E.gap.textContent = ''; E.list.innerHTML = '';
+    E.fp.hidden = true; E.pos.hidden = true; return;
+  }
+  const n = L.laps.length;
+  E.laps.innerHTML = n + (session.mode === 'race' ? `<small>/${session.raceLaps}</small>` : '');
+  const last = n ? L.laps[n - 1] : null;
+  E.last.textContent = fmt(last);
+  E.last.className = 'last' + (last != null && last === session.best ? ' fl' : last != null && last === L.best ? ' pb' : '');
+  E.sb.textContent = fmt(L.best);
+  E.sa.textContent = n ? fmt(L.laps.reduce((a, b) => a + b, 0) / n) : '—';
+  E.st.textContent = n ? fmt(L.cross[n - 1] - L.firstCross) : '—';
+  E.fp.hidden = !L.jump;
+  E.pos.hidden = !L.pos; E.pos.textContent = L.pos ? L.pos + '.º' : '';
+  if (session.phase === 'countdown') E.cur.textContent = 'volta atual —';
+  else if (session.mode === 'practice' && L.lastCross == null) E.cur.textContent = 'à espera da 1.ª passagem';
+  let html = '';
+  for (let k = n - 1; k >= Math.max(0, n - 60); k--) {
+    const x = L.laps[k], cls = x === session.best ? 'fl' : x === L.best ? 'pb' : '';
+    html += `<li class="${cls}"><span class="n">${k + 1}</span><span class="t">${fmt(x)}</span><span class="d">${x === L.best ? '' : fmtD(x - L.best)}</span></li>`;
+  }
+  E.list.innerHTML = html;
+}
+function renderGaps() {
+  laneEls.forEach(E => E.gap.textContent = '');
+  $('#leaderLbl').textContent = '';
+  if (!session || session.mode !== 'race' || session.phase === 'countdown') return;
+  const ls = session.lanes;
+  const order = [0, 1].sort((a, b) => {
+    const A = ls[a], B = ls[b];
+    if (B.laps.length !== A.laps.length) return B.laps.length - A.laps.length;
+    if (!A.laps.length) return 0;
+    return A.cross[A.cross.length - 1] - B.cross[B.cross.length - 1];
+  });
+  const lead = ls[order[0]], back = ls[order[1]];
+  if (!lead.laps.length) return;
+  $('#leaderLbl').textContent = `Lidera: ${lead.name} • volta ${Math.min(lead.laps.length + 1, session.raceLaps)}/${session.raceLaps}`;
+  const k = back.laps.length;
+  if (k > 0) {
+    const g = back.cross[k - 1] - lead.cross[k - 1];
+    const dl = lead.laps.length - back.laps.length;
+    laneEls[order[1]].gap.textContent = dl >= 2 ? `+${dl - 1} volta(s)` : `a ${fmtD(g)} s do líder`;
+  }
+}
+function renderAll() {
+  const s = session;
+  laneEls.forEach((_, i) => renderLane(i));
+  renderGaps();
+  const running = s && (s.phase === 'running' || s.phase === 'countdown');
+  $('#btnPractice').disabled = $('#btnRace').disabled = !!running;
+  $('#btnStop').disabled = !running;
+  $('#modeLbl').textContent = !s ? 'Parado' : (s.mode === 'race' ? 'Corrida' : 'Treino livre') +
+    (s.phase === 'done' ? ' • terminado' : s.phase === 'countdown' ? ' • partida' : '');
+  if (s && s.phase === 'done' && s.mode === 'race') {
+    const w = s.lanes.find(l => l.pos === 1);
+    $('#leaderLbl').textContent = w ? '🏁 Vencedor: ' + w.name : '🏁 Corrida terminada';
+  }
+}
+
+/* live clocks + overlay + meters, every animation frame */
+function tick() {
+  const now = performance.now(), s = session;
+  if (s) {
+    if (s.phase === 'running' || s.phase === 'done') {
+      const end = s.phase === 'done' ? s.endT : now;
+      $('#raceClock').textContent = s.startT ? fmt(end - s.startT) : '0.000';
+    } else $('#raceClock').textContent = '0.000';
+    if (s.phase === 'running') s.lanes.forEach((L, i) => {
+      if (L.lastCross != null && !L.finished) laneEls[i].cur.textContent = 'volta atual ' + fmt(now - L.lastCross);
+      else if (L.finished) laneEls[i].cur.textContent = 'terminou';
+    });
+  } else $('#raceClock').textContent = '0.000';
+  // meters
+  laneEls.forEach((E, i) => {
+    const d = det[i], m = E.meter; if (!m) return;
+    const cal = camOn && (d.skip > 0 || d.calLeft > 0);
+    m.querySelector('.ml').textContent = `${S.lanes[i].name}: ${cal ? 'a calibrar…' : camOn ? d.v.toFixed(0) + '%' : '—'}`;
+    m.querySelector('.fill').style.width = Math.min(100, d.v) + '%';
+    m.querySelector('.thr').style.left = S.sens + '%';
+    m.classList.toggle('on', d.active);
+  });
+  drawOverlay();
+  requestAnimationFrame(tick);
+}
+
+/* ---------------- overlay / zone drawing ---------------- */
+let drawLane = null, drag = null;
+function videoRect() {
+  const cw = camwrap.clientWidth, ch = camwrap.clientHeight;
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+  const s = Math.min(cw / vw, ch / vh), w = vw * s, h = vh * s;
+  return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+}
+function drawOverlay() {
+  const dpr = window.devicePixelRatio || 1, cw = camwrap.clientWidth, ch = camwrap.clientHeight;
+  if (overlay.width !== Math.round(cw * dpr) || overlay.height !== Math.round(ch * dpr)) {
+    overlay.width = Math.round(cw * dpr); overlay.height = Math.round(ch * dpr);
+  }
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  octx.clearRect(0, 0, cw, ch);
+  if (!camOn) return;
+  const r = videoRect();
+  S.lanes.forEach((l, i) => {
+    const z = l.zone, x = r.x + z.x * r.w, y = r.y + z.y * r.h, w = z.w * r.w, h = z.h * r.h;
+    octx.lineWidth = 2; octx.strokeStyle = l.color;
+    if (det[i].active) { octx.fillStyle = l.color + '66'; octx.fillRect(x, y, w, h); }
+    octx.setLineDash(drawLane === i ? [6, 4] : []);
+    octx.strokeRect(x, y, w, h);
+    octx.setLineDash([]);
+    octx.font = '600 12px -apple-system,sans-serif'; octx.fillStyle = l.color;
+    octx.fillText(l.name, x + 2, Math.max(12, y - 4));
+  });
+  if (drag) {
+    const x0 = r.x + Math.min(drag.x0, drag.x1) * r.w, y0 = r.y + Math.min(drag.y0, drag.y1) * r.h;
+    octx.setLineDash([5, 4]); octx.strokeStyle = '#fff';
+    octx.strokeRect(x0, y0, Math.abs(drag.x1 - drag.x0) * r.w, Math.abs(drag.y1 - drag.y0) * r.h);
+    octx.setLineDash([]);
+  }
+}
+function toNorm(e) {
+  const b = overlay.getBoundingClientRect(), r = videoRect();
+  const cl = v => Math.max(0, Math.min(1, v));
+  return { x: cl((e.clientX - b.left - r.x) / r.w), y: cl((e.clientY - b.top - r.y) / r.h) };
+}
+function setDrawLane(i) {
+  if (!camOn) { toast('Liga a câmara primeiro.'); return; }
+  drawLane = drawLane === i ? null : i;
+  camwrap.classList.toggle('drawing', drawLane != null);
+  $('#btnZone0').classList.toggle('sel', drawLane === 0);
+  $('#btnZone1').classList.toggle('sel', drawLane === 1);
+  if (drawLane != null) { toast('Arrasta sobre a imagem para desenhar a zona de ' + S.lanes[i].name); camwrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+overlay.addEventListener('pointerdown', e => {
+  if (drawLane == null) return;
+  e.preventDefault(); overlay.setPointerCapture(e.pointerId);
+  const p = toNorm(e); drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+});
+overlay.addEventListener('pointermove', e => { if (!drag) return; e.preventDefault(); const p = toNorm(e); drag.x1 = p.x; drag.y1 = p.y; });
+overlay.addEventListener('pointerup', e => {
+  if (!drag || drawLane == null) return;
+  const z = { x: Math.min(drag.x0, drag.x1), y: Math.min(drag.y0, drag.y1), w: Math.abs(drag.x1 - drag.x0), h: Math.abs(drag.y1 - drag.y0) };
+  drag = null;
+  if (z.w < 0.01 || z.h < 0.005) { toast('Zona demasiado pequena — tenta de novo.'); return; }
+  const i = drawLane;
+  S.lanes[i].zone = z; save();
+  setDrawLane(i); // toggles off
+  toast('Zona de ' + S.lanes[i].name + ' definida. A calibrar…');
+});
+overlay.addEventListener('pointercancel', () => drag = null);
+
+/* ---------------- setup bindings ---------------- */
+function bindSetup() {
+  $('#selFps').value = S.fps; $('#selRes').value = S.res;
+  $('#rSens').value = S.sens; $('#rPix').value = S.pix; $('#rMin').value = S.minLap;
+  $('#inLaps').value = S.raceLaps; $('#chkSound').checked = S.sound; $('#chkVoice').checked = S.voice;
+  const upd = () => {
+    $('#vSens').textContent = S.sens + '%'; $('#vPix').textContent = S.pix;
+    $('#vMin').textContent = (+S.minLap).toFixed(1) + ' s'; $('#raceLapsLbl').textContent = S.raceLaps;
+  };
+  upd();
+  $('#rSens').oninput = e => { S.sens = +e.target.value; upd(); save(); };
+  $('#rPix').oninput = e => { S.pix = +e.target.value; upd(); save(); };
+  $('#rMin').oninput = e => { S.minLap = +e.target.value; upd(); save(); };
+  $('#inLaps').onchange = e => { S.raceLaps = Math.max(1, Math.min(999, +e.target.value || 10)); e.target.value = S.raceLaps; upd(); save(); };
+  $('#chkSound').onchange = e => { S.sound = e.target.checked; save(); if (S.sound) beep(880, .08); };
+  $('#chkVoice').onchange = e => { S.voice = e.target.checked; save(); if (S.voice) say('Voz ativada'); };
+  $('#selFps').onchange = e => { S.fps = e.target.value; save(); if (camOn) startCamera(); };
+  $('#selRes').onchange = e => { S.res = e.target.value; save(); if (camOn) startCamera(); };
+  $('#selDevice').onchange = e => { S.deviceId = e.target.value; save(); if (camOn) startCamera(); };
+  $('#btnCam').onclick = () => camOn ? stopCamera() : startCamera();
+  $('#btnZone0').onclick = () => setDrawLane(0);
+  $('#btnZone1').onclick = () => setDrawLane(1);
+  $('#btnCal').onclick = () => { if (!camOn) return toast('Liga a câmara primeiro.'); calibrateAll(); };
+  $('#sim0').onclick = () => { audio(); onCross(0, performance.now()); };
+  $('#sim1').onclick = () => { audio(); onCross(1, performance.now()); };
+  const dr = $('#driverRows'); dr.innerHTML = '';
+  S.lanes.forEach((l, i) => {
+    const d = document.createElement('div');
+    d.innerHTML = `<div class="lbl" style="margin-bottom:4px">Faixa ${i + 1}</div><div class="row"><input type="color" value="${l.color}"><input type="text" maxlength="20" value="${esc(l.name)}" style="flex:1"></div>`;
+    d.querySelector('input[type=color]').oninput = e => { S.lanes[i].color = e.target.value; save(); laneEls[i].el.style.setProperty('--c', e.target.value); laneEls[i].meter.style.setProperty('--c', e.target.value); };
+    d.querySelector('input[type=text]').oninput = e => { S.lanes[i].name = e.target.value || ('Faixa ' + (i + 1)); save(); if (!session || session.phase === 'done') renderLane(i); };
+    dr.appendChild(d);
+  });
+}
+
+/* ---------------- history ---------------- */
+let histCache = [];
+async function renderHistory() {
+  let list = [];
+  try { list = await DB.all(); } catch (e) {}
+  list.sort((a, b) => b.id - a.id); histCache = list;
+  const box = $('#histList');
+  if (!list.length) { box.innerHTML = '<div class="empty">Ainda não há sessões guardadas.</div>'; $('#records').innerHTML = ''; return; }
+  // records per driver
+  const rec = {};
+  list.forEach(s => s.lanes.forEach(l => { if (l.best != null && (!rec[l.name] || l.best < rec[l.name].t)) rec[l.name] = { t: l.best, d: s.date, c: l.color }; }));
+  $('#records').innerHTML = '<div class="card"><h3>Recordes</h3>' + Object.entries(rec).sort((a, b) => a[1].t - b[1].t).map(([n, r]) =>
+    `<div class="ln" style="font:14px var(--mono)"><span style="color:${esc(r.c)}">●</span> ${esc(n)} — <b>${fmt(r.t)}</b> <span class="legend">(${new Date(r.d).toLocaleDateString('pt-PT')})</span></div>`).join('') + '</div>';
+  box.innerHTML = list.map(s => {
+    const lanes = s.lanes.map(l => `<div class="ln"><span style="color:${esc(l.color)}">●</span> ${esc(l.name)}: <b>${l.laps.length}</b> voltas • melhor <b>${fmt(l.best)}</b>${l.pos ? ' • ' + l.pos + '.º' : ''}${l.jump ? ' • falsa partida' : ''}</div>`).join('');
+    const maxN = Math.max(...s.lanes.map(l => l.laps.length));
+    let tbl = '<table><tr><th>Volta</th>' + s.lanes.map(l => `<th>${esc(l.name)}</th>`).join('') + '</tr>';
+    for (let k = 0; k < maxN; k++) tbl += `<tr><td>${k + 1}</td>` + s.lanes.map(l => `<td>${l.laps[k] != null ? fmt(l.laps[k]) : ''}</td>`).join('') + '</tr>';
+    tbl += '</table>';
+    return `<div class="hs"><div class="h"><span class="d">${new Date(s.date).toLocaleString('pt-PT')}</span><span class="m">${s.mode === 'race' ? 'Corrida ' + s.raceLaps + ' voltas' : 'Treino'}</span>
+      <span class="btns"><button class="sm" data-csv="${s.id}">CSV</button><button class="sm" data-del="${s.id}">Apagar</button></span></div>
+      ${lanes}<details><summary>Ver voltas${s.fps ? ' • ' + s.fps + ' fps' : ''}</summary>${tbl}</details></div>`;
+  }).join('');
+}
+$('#histList').addEventListener('click', async e => {
+  const c = e.target.closest('[data-csv]'), d = e.target.closest('[data-del]');
+  if (c) { const s = histCache.find(x => x.id == c.dataset.csv); if (s) download('voltas-' + s.id + '.csv', csvFor([s])); }
+  if (d && confirm('Apagar esta sessão? Não é possível desfazer.')) { await DB.del(+d.dataset.del); renderHistory(); }
+});
+$('#btnCsvAll').onclick = () => { if (!histCache.length) return toast('Histórico vazio.'); download('ninco-voltas.csv', csvFor(histCache.slice().reverse())); };
+$('#btnClearAll').onclick = async () => { if (histCache.length && confirm('Apagar todo o histórico? Não é possível desfazer.')) { await DB.clear(); renderHistory(); } };
+
+/* ---------------- tabs / global ---------------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
+  document.body.classList.toggle('setup', b.dataset.tab === 'setup');
+  if (b.dataset.tab === 'history') renderHistory();
+  if (b.dataset.tab !== 'setup' && drawLane != null) setDrawLane(drawLane);
+  updateCamInfo();
+});
+$('#btnPractice').onclick = startPractice;
+$('#btnRace').onclick = startRace;
+$('#btnStop').onclick = endSession;
+$('#btnAbort').onclick = abortCountdown;
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === '1' || e.key === '2') { audio(); onCross(+e.key - 1, performance.now()); }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (camOn && stream && stream.getVideoTracks().some(t => t.readyState === 'ended')) startCamera();
+    else if (camOn) video.play().catch(() => {});
+    if (session && session.phase === 'running') wake();
+  }
+});
+if (!window.isSecureContext) $('#secureWarn').hidden = false;
+
+buildLanes(); bindSetup(); renderAll(); renderHistory(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
