@@ -230,6 +230,8 @@ body.fs .controls button{padding:10px;min-width:90px}
       <div class="rng"><div class="top"><span>Limiar de deteção (% da zona alterada)</span><b id="vSens"></b></div><input type="range" id="rSens" min="3" max="60" step="1"></div>
       <div class="rng"><div class="top"><span>Contraste mínimo por píxel</span><b id="vPix"></b></div><input type="range" id="rPix" min="8" max="90" step="1"></div>
       <div class="rng"><div class="top"><span>Volta mínima (ignora passagens mais rápidas)</span><b id="vMin"></b></div><input type="range" id="rMin" min="0.5" max="10" step="0.1"></div>
+      <div class="rng"><div class="top"><span>Recalibrar sozinho quando a zona fica parada e "ocupada" durante</span><b id="vAuto"></b></div><input type="range" id="rAuto" min="0" max="15" step="1"></div>
+      <div class="row"><label><input type="checkbox" id="chkLock"> Bloquear exposição, foco e balanço de brancos da câmara (se o iPhone permitir)</label></div>
       <p class="legend" style="margin:0">As barras por baixo da câmara mostram em tempo real quanto cada zona mudou; a linha branca é o limiar. Sem carro a barra deve ficar perto de zero; com o carro deve passar bem a linha.</p>
     </div>
 
@@ -303,7 +305,7 @@ const DEF = {
     { name: 'Faixa 2', color: '#0a84ff', zone: { x: .54, y: .45, w: .28, h: .07 } }
   ],
   sens: 15, pix: 28, minLap: 1.5, raceLaps: 10, fps: '60', res: '720',
-  sound: true, voice: false, deviceId: '', recReset: 0
+  sound: true, voice: false, deviceId: '', recReset: 0, autoCal: 3, lock: true
 };
 function loadSettings() {
   try {
@@ -398,10 +400,25 @@ async function startCamera() {
   $('#camMsg').style.display = 'none';
   $('#btnCam').textContent = 'Desligar câmara';
   det.forEach(d => { d.key = ''; d.skip = 25; });
+  lockState = S.lock ? 'a aguardar…' : 'desligado';
+  const myStream = stream;
+  if (S.lock) setTimeout(async () => { if (stream !== myStream) return; await lockCamera(); det.forEach((d, i) => calibrate(i)); }, 1500);
   fillDevices();
   startLoop();
   updateCamInfo();
   wake();
+}
+let lockState = '—';
+async function lockCamera() {
+  const tr = stream && stream.getVideoTracks()[0];
+  if (!tr || !tr.getCapabilities) { lockState = 'não suportado'; return; }
+  let caps = {}; try { caps = tr.getCapabilities() || {}; } catch (e) {}
+  const adv = {}, names = { exposureMode: 'exposição', whiteBalanceMode: 'brancos', focusMode: 'foco' };
+  for (const k of Object.keys(names)) if (Array.isArray(caps[k]) && caps[k].includes('manual')) adv[k] = 'manual';
+  if (!Object.keys(adv).length) { lockState = 'não suportado neste dispositivo'; return; }
+  try { await tr.applyConstraints({ advanced: [adv] }); lockState = 'bloqueado: ' + Object.keys(adv).map(k => names[k]).join(', '); }
+  catch (e) { lockState = 'falhou (' + e.name + ')'; }
+  updateCamInfo();
 }
 function stopCamera(silent) {
   loopId++;
@@ -428,7 +445,8 @@ function updateCamInfo() {
   $('#camInfo').textContent =
     `Pedido: ${S.fps} fps • ${S.res}p\n` +
     `Câmara reporta: ${st.frameRate ? (+st.frameRate).toFixed(0) + ' fps' : '?'} • ${st.width || video.videoWidth}×${st.height || video.videoHeight}\n` +
-    `Medido: ${fps.toFixed(1)} fps • relógio: ${tsSrc}`;
+    `Medido: ${fps.toFixed(1)} fps • relógio: ${tsSrc}\n` +
+    `Bloqueio de exposição/foco: ${lockState}`;
 }
 
 function startLoop() {
@@ -466,11 +484,14 @@ function frameTime(now, meta) {
 
 /* ---------------- detection ---------------- */
 const det = [0, 1].map(() => ({ cv: null, ctx: null, W: 0, H: 0, n: 0, ref: null, cur: null, acc: null,
-  calLeft: 0, skip: 0, active: false, v: 0, lastV: 0, lastT: 0, key: '' }));
+  calLeft: 0, skip: 0, active: false, v: 0, lastV: 0, lastT: 0, key: '', prev: null, refG: 0, stillSince: 0 }));
 
-function calibrate(i) { const d = det[i]; d.calLeft = 10; d.acc = null; d.active = false; d.v = 0; }
+function calibrate(i) { const d = det[i]; d.calLeft = 10; d.acc = null; d.calPrev = null; d.active = false; d.v = 0; }
 function calibrateAll() { det.forEach((d, i) => calibrate(i)); toast('A calibrar o fundo…'); }
 
+const gcv = document.createElement('canvas'); gcv.width = 32; gcv.height = 18;
+const gctx = gcv.getContext('2d', { willReadFrequently: true });
+let gMean = 128;
 function process(now, meta) {
   const t = frameTime(now, meta);
   fpsFrames++;
@@ -481,6 +502,11 @@ function process(now, meta) {
   }
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw || !vh) return;
+  // whole-frame brightness, used to cancel automatic exposure changes
+  gctx.drawImage(video, 0, 0, 32, 18);
+  const g = gctx.getImageData(0, 0, 32, 18).data; let sum = 0;
+  for (let q = 0; q < g.length; q += 4) sum += 0.299 * g[q] + 0.587 * g[q + 1] + 0.114 * g[q + 2];
+  gMean = Math.max(1, sum / (32 * 18));
   for (let i = 0; i < 2; i++) analyze(i, t, vw, vh);
 }
 
@@ -502,20 +528,36 @@ function analyze(i, t, vw, vh) {
 
   if (d.skip > 0) { d.skip--; if (d.skip === 0) calibrate(i); return; }
   if (d.calLeft > 0 || !d.ref) {
+    // only learn the background from still frames: restart if something moves in the zone
+    if (d.calPrev && d.calPrev.length === n) {
+      let mv = 0; for (let p = 0; p < n; p++) if (Math.abs(cur[p] - d.calPrev[p]) > S.pix) mv++;
+      if (mv * 100 / n > 2) { d.acc = null; d.calLeft = 10; }
+    }
+    if (!d.calPrev || d.calPrev.length !== n) d.calPrev = new Float32Array(n);
+    d.calPrev.set(cur);
     if (!d.acc) d.acc = new Float32Array(n);
     for (let p = 0; p < n; p++) d.acc[p] += cur[p];
     if (d.calLeft > 0) d.calLeft--;
     if (d.calLeft <= 0) {
       const k = 10; d.ref = new Float32Array(n);
       for (let p = 0; p < n; p++) d.ref[p] = d.acc[p] / k;
-      d.acc = null; d.lastT = 0;
+      d.acc = null; d.calPrev = null; d.lastT = 0; d.refG = gMean; d.prev = null; d.stillSince = t;
     }
     return;
   }
   const ref = d.ref, thr = S.pix;
-  let changed = 0;
-  for (let p = 0; p < n; p++) if (Math.abs(cur[p] - ref[p]) > thr) changed++;
+  const gain = Math.max(0.5, Math.min(2, d.refG / gMean));
+  if (gain !== 1) for (let p = 0; p < n; p++) cur[p] *= gain;
+  let changed = 0, moved = 0;
+  const prev = d.prev;
+  for (let p = 0; p < n; p++) {
+    if (Math.abs(cur[p] - ref[p]) > thr) changed++;
+    if (prev && Math.abs(cur[p] - prev[p]) > thr) moved++;
+  }
+  if (!prev) d.prev = new Float32Array(n);
+  d.prev.set(cur);
   const v = changed * 100 / n, sens = S.sens;
+  if (moved * 100 / n > 2 || !prev) d.stillSince = t;
 
   if (!d.active && v >= sens) {
     d.active = true;
@@ -526,9 +568,14 @@ function analyze(i, t, vw, vh) {
   } else if (d.active && v < sens * 0.5) {
     d.active = false;
   }
-  // slow background adaptation (lighting drift) while the zone is clear
-  if (!d.active && v < sens * 0.3) for (let p = 0; p < n; p++) ref[p] += 0.03 * (cur[p] - ref[p]);
+  // background adaptation (lighting drift) while the zone is clear
+  if (!d.active && v < sens * 0.6) for (let p = 0; p < n; p++) ref[p] += 0.05 * (cur[p] - ref[p]);
   d.v = v; d.lastV = v; d.lastT = t;
+  // the zone looks "occupied" but nothing has moved for a while: the background drifted, recalibrate
+  if (S.autoCal > 0 && v >= sens * 0.3 && t - d.stillSince > S.autoCal * 1000) {
+    calibrate(i);
+    toast('Fundo de ' + S.lanes[i].name + ' recalibrado automaticamente');
+  }
 }
 
 /* ---------------- all-time records ---------------- */
@@ -904,16 +951,18 @@ overlay.addEventListener('pointercancel', () => drag = null);
 /* ---------------- setup bindings ---------------- */
 function bindSetup() {
   $('#selFps').value = S.fps; $('#selRes').value = S.res;
-  $('#rSens').value = S.sens; $('#rPix').value = S.pix; $('#rMin').value = S.minLap;
+  $('#rSens').value = S.sens; $('#rPix').value = S.pix; $('#rMin').value = S.minLap; $('#rAuto').value = S.autoCal; $('#chkLock').checked = S.lock;
   $('#inLaps').value = S.raceLaps; $('#chkSound').checked = S.sound; $('#chkVoice').checked = S.voice;
   const upd = () => {
     $('#vSens').textContent = S.sens + '%'; $('#vPix').textContent = S.pix;
-    $('#vMin').textContent = (+S.minLap).toFixed(1) + ' s'; $('#raceLapsLbl').textContent = S.raceLaps;
+    $('#vMin').textContent = (+S.minLap).toFixed(1) + ' s'; $('#vAuto').textContent = S.autoCal ? S.autoCal + ' s' : 'desligado'; $('#raceLapsLbl').textContent = S.raceLaps;
   };
   upd();
   $('#rSens').oninput = e => { S.sens = +e.target.value; upd(); save(); };
   $('#rPix').oninput = e => { S.pix = +e.target.value; upd(); save(); };
   $('#rMin').oninput = e => { S.minLap = +e.target.value; upd(); save(); };
+  $('#rAuto').oninput = e => { S.autoCal = +e.target.value; upd(); save(); };
+  $('#chkLock').onchange = e => { S.lock = e.target.checked; save(); if (camOn) startCamera(); };
   $('#inLaps').onchange = e => { S.raceLaps = Math.max(1, Math.min(999, +e.target.value || 10)); e.target.value = S.raceLaps; upd(); save(); };
   $('#chkSound').onchange = e => { S.sound = e.target.checked; save(); if (S.sound) beep(880, .08); };
   $('#chkVoice').onchange = e => { S.voice = e.target.checked; save(); if (S.voice) say('Voz ativada'); };
