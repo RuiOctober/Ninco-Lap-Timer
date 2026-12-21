@@ -114,7 +114,6 @@ body.fs .lane{overflow:hidden}
   body.fs .bestbox .bv{font-size:min(8vw,12vh)!important}
   body.fs .last{font-size:min(6vw,9vh)!important}
   body.fs .cur{margin:0!important}
-  body.fs .camwrap{height:40px!important}
 }
 body.fs .lhead{font-size:clamp(22px,min(5.5vw,5vh),44px)}
 body.fs .lhead .pos{font-size:clamp(22px,min(6vw,6vh),48px)}
@@ -180,16 +179,22 @@ button.sel{outline:2px solid var(--acc)}
 #btnFs{padding:5px 10px;font-size:13px;border-radius:20px}
 #fsExit{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:40;padding:8px 12px;font-size:13px;border-radius:20px;background:rgba(30,33,40,.85)}
 /* full-screen race view */
+[data-only]{display:none}
+body.t-race [data-only=race]{display:flex}
+body.t-setup [data-only=setup]{display:block}
+#raceCtl{margin:0 0 10px}
+#raceCtl button{min-width:0;padding:12px 6px}
 body.fs header,body.fs .checker,body.fs nav,body.fs .legend,body.fs #secureWarn{display:none!important}
 body.fs #fsExit{display:block}
 body.fs .wrap{max-width:none;padding:8px}
 body.fs .tab{display:none!important}body.fs #tab-race{display:block!important}
-body.fs .cam{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:120px;padding:3px;margin:0;z-index:30;opacity:.85}
-body.fs .camwrap{height:68px;min-height:0;border-radius:8px}
+body.fs .cam{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:84px;padding:3px;margin:0;z-index:30;opacity:.85}
+body.fs .camwrap{height:42px;min-height:0;border-radius:8px}
 body.fs .meters{display:none}
-body.fs .status{padding-right:90px}
 body.fs .status .clock{font-size:clamp(20px,min(5vw,6vh),40px)}
-body.fs #tab-race{display:flex!important;flex-direction:column;height:calc(100vh - 16px);height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+body.fs .wrap{display:flex;flex-direction:column;height:100vh;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+body.fs #tab-race{display:flex!important;flex-direction:column;flex:1;min-height:0}
+body.fs #raceCtl{display:flex!important;flex:none;margin:0 72px 8px 96px}
 body.fs .status{margin-bottom:8px;flex:none}
 body.fs .lanes{flex:1;min-height:0}
 body.fs .lane{display:flex;flex-direction:column;min-height:0}
@@ -198,11 +203,12 @@ body.fs .last{font-size:min(11vw,10vh)}
 body.fs .cur,body.fs .recl{font-size:clamp(12px,min(2.4vw,2.6vh),18px)}
 body.fs .stats b{font-size:clamp(13px,min(2.6vw,3vh),22px)}
 body.fs ol.laplist{flex:1;min-height:0;max-height:none;font-size:clamp(13px,min(2.4vw,2.8vh),18px)}
-body.fs .controls{flex:none;margin:8px 0 0 132px}
-body.fs .controls button{padding:10px;min-width:90px}
+body.fs .controls button{padding:8px 6px;min-width:0;flex:1;font-size:13px;line-height:1.15}
+body.fs #camMsg{display:none}
+@media (orientation:landscape) and (max-height:560px){body.fs .controls button{padding:6px}body.fs #raceCtl{margin-bottom:6px}body.fs .status{padding:4px 12px;margin-bottom:6px}}
 </style>
 </head>
-<body>
+<body class="t-race">
 <div class="wrap">
   <header>
     <h1><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAABmJLR0QA/wD/AP+gvaeTAAAD0UlEQVRIibVWX0xTVxj/zrkXkOrlWhATpoVauMDIsi6L3QYLm6sbPpjZhr3MZCI+YJbFxP11CWZ/XELMssoeXOwkCtsDDjHBkCym1hA6zbJIfAIkKSN0CnbDrtgVaKG393x76Nbedu11SvrlPHz3nJPf7zu/3/lzScX2ashn8IB5xQce88zAA+aZAPNMQBEga7vwxQPPmQCl2Uczml6vL9VvVpSYosgMmXoop0TlWys2l0QQtTxCZBbLs612m8lkPH78E/+9KAAQyhUWbVSvALO273958+eQs8pYlXW0sIiLrUWiK389WV9bU2OilCalZoypZ9Ic+AiIph2G66PXhi8P1knVLB5jivxUQ/3BA/sdX3aVl+rj8lpiFQAgy3JpadlOi6WhoUFXvEENwmt5jMBx3HOWnWurkbgcA4AXm55vaXkNABL1chzn9U4PDx++Hwi8/9677e0HAeD8+T7n2d6URLmdg7GxsUAgmC76P+WIYondbuvudszPzy8sLCBjaXWpWs5tioi9vX2dnZ1VVYa6WkkUxfDSsv/3Pxynvp6cGH99375Xd1vV8+W4Mjs7K4oiquoAAB40TzIy9pvvzqFD7XabDQBaW9/weqcTTiYmbDcYdr3y8jNms/Pbnm9OnwaAog3FagSKOQIAd5hMhJCsxEpc6e/v7+g4XFcr2W02o9GYLDQajahxcpqMCB8f++jzTzuvXHH57/nHxycqKw2CIDY2NZqfNrtcLp/Pp3YlJQSmHa2HSCRJ0tGj0guNTU7nWQA4cuSdPXtaAMB9zZ2YEAqFHI5Tk5O329oOnDvXE41G+/q+GxgcShHkvotwJbKiwV1fX2e1Wl1Xr/pmfQBACBUEQRCEsrIt/9fkDz84Fgzet1qtwiaBUsoYQ8SbN8dGRkZeam5OHAi3252SJpWoCDQ8QFSCfwYvDV46ceIzp/PM8vJSR8fbMzO/AkCNJCXBGEMEGBq6/NONG4UFReGlcLoHuSVSf+h0xTpdMaWpTRUOhz2e64uLIUp5ynF35/x35/z/RdF60Zp37Z6amuIohfTNyhA9o6MXfrgoy3FCCOGoBkjuFSBuKd9KKccQu7pODgwMFhbwweCiwpBSmiiW/HvZaQSvLRACACGR6OrE5O1EP8cXZMr3EAKNEhDW/6BqSZR5KB8rCN4CADC01gLA3NB0Mr/1494Y2da0tyej/1FzTqosnJjhHizxT5TFlPhaMjdWm8OrJXe8noz+R82JbpOYdWn732qrqNjW/dXJ9Uqk21iSfYAQQilTlHUSaL1okPYQPjbB+jG0CfL9b/o3gVZ6bwzTYwsAAAAASUVORK5CYII=" alt="" width="22" height="22" style="vertical-align:-4px;border-radius:5px;margin-right:6px">NINCO <span>LAP TIMER</span></h1>
@@ -211,6 +217,34 @@ body.fs .controls button{padding:10px;min-width:90px}
   </header>
   <div class="checker"></div>
   <div id="secureWarn" class="warn" hidden>Esta página não está num endereço seguro (HTTPS). O Safari só dá acesso à câmara em HTTPS.</div>
+
+
+
+  <nav>
+    <button data-tab="race" class="on">Competição</button>
+    <button data-tab="setup">Configurar</button>
+    <button data-tab="history">Histórico</button>
+  </nav>
+
+  <div class="controls" id="raceCtl" data-only="race">
+    <button class="pri" id="btnPractice">Treino livre</button>
+    <button class="pri" id="btnRace">Corrida (<span id="raceLapsLbl">10</span> voltas)</button>
+    <button class="stop" id="btnStop" disabled>Parar e guardar</button>
+  </div>
+
+    <div class="card" id="pilotsCard" data-only="setup">
+      <h3>Pilotos e corrida</h3>
+      <div class="grid2" id="driverRows"></div>
+      <div class="row" style="margin-top:10px">
+        <label>Voltas da corrida</label><input type="number" id="inLaps" min="1" max="999" style="width:80px">
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="chkSound"> Sinal sonoro em cada volta</label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="chkVoice"> Anunciar o tempo por voz</label>
+      </div>
+    </div>
 
   <section class="cam">
     <div class="camwrap" id="camwrap">
@@ -221,12 +255,6 @@ body.fs .controls button{padding:10px;min-width:90px}
     <div class="meters" id="meters"></div>
   </section>
 
-  <nav>
-    <button data-tab="race" class="on">Corrida</button>
-    <button data-tab="setup">Configurar</button>
-    <button data-tab="history">Histórico</button>
-  </nav>
-
   <!-- RACE -->
   <section class="tab on" id="tab-race">
     <div class="status">
@@ -236,11 +264,6 @@ body.fs .controls button{padding:10px;min-width:90px}
       <span class="clock" id="raceClock">0.000</span>
     </div>
     <div class="lanes" id="lanes"></div>
-    <div class="controls">
-      <button class="pri" id="btnPractice">Treino livre</button>
-      <button class="pri" id="btnRace">Corrida (<span id="raceLapsLbl">10</span> voltas)</button>
-      <button class="stop" id="btnStop" disabled>Parar e guardar</button>
-    </div>
     <div class="legend"><i style="background:var(--ar)"></i>recorde absoluto (ambas as pistas) <i style="background:var(--lr)"></i>recorde da pista <i style="background:var(--fl)"></i>mais rápida da sessão <i style="background:var(--pb)"></i>melhor pessoal</div>
   </section>
 
@@ -250,9 +273,8 @@ body.fs .controls button{padding:10px;min-width:90px}
       <h3>Câmara</h3>
       <div class="row">
         <button class="pri" id="btnCam">Ligar câmara</button>
+        <label>Fonte</label>
         <select id="selDevice"><option value="">Câmara traseira (auto)</option></select>
-      </div>
-      <div class="row">
         <label>FPS pedido</label>
         <select id="selFps"><option>30</option><option>60</option><option>120</option><option>240</option></select>
         <label>Resolução</label>
@@ -281,19 +303,6 @@ body.fs .controls button{padding:10px;min-width:90px}
       <p class="legend" style="margin:0">As barras por baixo da câmara mostram em tempo real quanto cada zona mudou; a linha branca é o limiar. Sem carro a barra deve ficar perto de zero; com o carro deve passar bem a linha.</p>
     </div>
 
-    <div class="card">
-      <h3>Pilotos e corrida</h3>
-      <div class="grid2" id="driverRows"></div>
-      <div class="row" style="margin-top:10px">
-        <label>Voltas da corrida</label><input type="number" id="inLaps" min="1" max="999" style="width:80px">
-      </div>
-      <div class="row">
-        <label><input type="checkbox" id="chkSound"> Sinal sonoro em cada volta</label>
-      </div>
-      <div class="row">
-        <label><input type="checkbox" id="chkVoice"> Anunciar o tempo por voz</label>
-      </div>
-    </div>
 
     <div class="card">
       <h3>Teste sem carros</h3>
@@ -1161,6 +1170,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
   document.body.classList.toggle('setup', b.dataset.tab === 'setup');
+  ['race', 'setup', 'history'].forEach(t => document.body.classList.toggle('t-' + t, b.dataset.tab === t));
   if (b.dataset.tab === 'history') renderHistory();
   if (b.dataset.tab !== 'setup' && drawLane != null) setDrawLane(drawLane);
   updateCamInfo();
@@ -1175,7 +1185,7 @@ function nativeFsEl() { return document.fullscreenElement || document.webkitFull
 async function enterFs() {
   document.body.classList.add('fs');
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'race'));
-  document.body.classList.remove('setup');
+  document.body.classList.remove('setup', 't-setup', 't-history'); document.body.classList.add('t-race');
   if (drawLane != null) setDrawLane(drawLane);
   const de = document.documentElement, req = de.requestFullscreen || de.webkitRequestFullscreen;
   let ok = false;
@@ -1187,6 +1197,7 @@ async function enterFs() {
 function exitFs() {
   document.body.classList.remove('fs');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-race'));
+  ['setup', 'history'].forEach(t => document.body.classList.remove('t-' + t)); document.body.classList.add('t-race');
   if (nativeFsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
 }
 $('#btnFs').onclick = enterFs;
