@@ -176,7 +176,14 @@ button.sel{outline:2px solid var(--acc)}
 #toast.on{opacity:1}
 .warn{background:#3a1a00;border:1px solid #7a4000;color:#ffcc80;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
 @media (max-width:420px){.lane{padding:8px}.stats b{font-size:12px}}
-#btnFs{padding:5px 10px;font-size:13px;border-radius:20px}
+.hbtns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hbtn{padding:6px 11px;font-size:13px;border-radius:20px;white-space:nowrap}
+.hbtn b{font-family:var(--mono)}
+#btnCam.on{border-color:var(--ok);color:var(--ok)}
+#btnVoice.on{border-color:var(--ok);color:var(--ok)}
+#btnVoice.armed{background:var(--acc);border-color:var(--acc);color:#111;animation:vp .8s infinite alternate}
+@keyframes vp{to{box-shadow:0 0 16px var(--acc)}}
+@media (max-width:520px){.hbtn .t{display:none}header h1{font-size:15px}}
 #fsExit{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:40;padding:8px 12px;font-size:13px;border-radius:20px;background:rgba(30,33,40,.85)}
 /* full-screen race view */
 [data-only]{display:none}
@@ -212,8 +219,11 @@ body.fs #camMsg{display:none}
 <div class="wrap">
   <header>
     <h1><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAABmJLR0QA/wD/AP+gvaeTAAAD0UlEQVRIibVWX0xTVxj/zrkXkOrlWhATpoVauMDIsi6L3QYLm6sbPpjZhr3MZCI+YJbFxP11CWZ/XELMssoeXOwkCtsDDjHBkCym1hA6zbJIfAIkKSN0CnbDrtgVaKG393x76Nbedu11SvrlPHz3nJPf7zu/3/lzScX2ashn8IB5xQce88zAA+aZAPNMQBEga7vwxQPPmQCl2Uczml6vL9VvVpSYosgMmXoop0TlWys2l0QQtTxCZBbLs612m8lkPH78E/+9KAAQyhUWbVSvALO273958+eQs8pYlXW0sIiLrUWiK389WV9bU2OilCalZoypZ9Ic+AiIph2G66PXhi8P1knVLB5jivxUQ/3BA/sdX3aVl+rj8lpiFQAgy3JpadlOi6WhoUFXvEENwmt5jMBx3HOWnWurkbgcA4AXm55vaXkNABL1chzn9U4PDx++Hwi8/9677e0HAeD8+T7n2d6URLmdg7GxsUAgmC76P+WIYondbuvudszPzy8sLCBjaXWpWs5tioi9vX2dnZ1VVYa6WkkUxfDSsv/3Pxynvp6cGH99375Xd1vV8+W4Mjs7K4oiquoAAB40TzIy9pvvzqFD7XabDQBaW9/weqcTTiYmbDcYdr3y8jNms/Pbnm9OnwaAog3FagSKOQIAd5hMhJCsxEpc6e/v7+g4XFcr2W02o9GYLDQajahxcpqMCB8f++jzTzuvXHH57/nHxycqKw2CIDY2NZqfNrtcLp/Pp3YlJQSmHa2HSCRJ0tGj0guNTU7nWQA4cuSdPXtaAMB9zZ2YEAqFHI5Tk5O329oOnDvXE41G+/q+GxgcShHkvotwJbKiwV1fX2e1Wl1Xr/pmfQBACBUEQRCEsrIt/9fkDz84Fgzet1qtwiaBUsoYQ8SbN8dGRkZeam5OHAi3252SJpWoCDQ8QFSCfwYvDV46ceIzp/PM8vJSR8fbMzO/AkCNJCXBGEMEGBq6/NONG4UFReGlcLoHuSVSf+h0xTpdMaWpTRUOhz2e64uLIUp5ynF35/x35/z/RdF60Zp37Z6amuIohfTNyhA9o6MXfrgoy3FCCOGoBkjuFSBuKd9KKccQu7pODgwMFhbwweCiwpBSmiiW/HvZaQSvLRACACGR6OrE5O1EP8cXZMr3EAKNEhDW/6BqSZR5KB8rCN4CADC01gLA3NB0Mr/1494Y2da0tyej/1FzTqosnJjhHizxT5TFlPhaMjdWm8OrJXe8noz+R82JbpOYdWn732qrqNjW/dXJ9Uqk21iSfYAQQilTlHUSaL1okPYQPjbB+jG0CfL9b/o3gVZ6bwzTYwsAAAAASUVORK5CYII=" alt="" width="22" height="22" style="vertical-align:-4px;border-radius:5px;margin-right:6px">NINCO <span>LAP TIMER</span></h1>
-    <div class="chip" id="fpsChip">câmara <b>desligada</b></div>
-    <button id="btnFs" title="Ecrã inteiro">⛶ Ecrã inteiro</button>
+    <div class="hbtns">
+      <button class="hbtn" id="btnCam">📷 Ligar<span class="t"> câmara</span></button>
+      <button class="hbtn" id="btnVoice" title="Comandos de voz: diz &quot;assistente&quot; e depois o comando">🎙 Voz</button>
+      <button class="hbtn" id="btnFs" title="Ecrã inteiro">⛶<span class="t"> Ecrã inteiro</span></button>
+    </div>
   </header>
   <div class="checker"></div>
   <div id="secureWarn" class="warn" hidden>Esta página não está num endereço seguro (HTTPS). O Safari só dá acesso à câmara em HTTPS.</div>
@@ -244,13 +254,14 @@ body.fs #camMsg{display:none}
       <div class="row">
         <label><input type="checkbox" id="chkVoice"> Anunciar o tempo por voz</label>
       </div>
+      <p class="legend" style="margin:4px 0 0">🎙 <b>Comandos de voz</b> (botão 🎙 Voz no topo): diz <b>"assistente"</b> e depois <b>"treino"</b>, <b>"corrida"</b>, <b>"reset"</b> ou <b>"parar"</b>. Podes dizer tudo seguido ("assistente, corrida") ou esperar pelo sinal depois de "assistente".</p>
     </div>
 
   <section class="cam">
     <div class="camwrap" id="camwrap">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
-      <div id="camMsg">Toca em <b>&nbsp;Ligar câmara&nbsp;</b> no separador Configurar.</div>
+      <div id="camMsg">Toca em <b>&nbsp;📷 Ligar câmara&nbsp;</b> no topo do ecrã.</div>
     </div>
     <div class="meters" id="meters"></div>
   </section>
@@ -272,7 +283,6 @@ body.fs #camMsg{display:none}
     <div class="card">
       <h3>Câmara</h3>
       <div class="row">
-        <button class="pri" id="btnCam">Ligar câmara</button>
         <label>Fonte</label>
         <select id="selDevice"><option value="">Câmara traseira (auto)</option></select>
         <label>FPS pedido</label>
@@ -454,7 +464,7 @@ async function startCamera() {
   if (video.readyState < 1) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
   camOn = true; mtOffset = null; lastMt = -1; fpsFrames = 0; fpsT0 = performance.now();
   $('#camMsg').style.display = 'none';
-  $('#btnCam').textContent = 'Desligar câmara';
+  $('#btnCam').innerHTML = '📷 <b>…</b> fps<span class="t"> · Desligar</span>'; $('#btnCam').classList.add('on');
   det.forEach(d => { d.key = ''; d.skip = 25; });
   lockState = S.lock ? 'a aguardar…' : 'desligado';
   const myStream = stream;
@@ -482,7 +492,7 @@ function stopCamera(silent) {
   stream = null; camOn = false; video.srcObject = null;
   if (!silent) {
     $('#camMsg').style.display = 'flex'; $('#camMsg').textContent = 'Câmara desligada.';
-    $('#btnCam').textContent = 'Ligar câmara'; $('#fpsChip').innerHTML = 'câmara <b>desligada</b>';
+    $('#btnCam').innerHTML = '📷 Ligar<span class="t"> câmara</span>'; $('#btnCam').classList.remove('on');
   }
 }
 async function fillDevices() {
@@ -553,7 +563,7 @@ function process(now, meta) {
   fpsFrames++;
   if (now - fpsT0 >= 1000) {
     fps = fpsFrames * 1000 / (now - fpsT0); fpsFrames = 0; fpsT0 = now;
-    $('#fpsChip').innerHTML = `<b>${fps.toFixed(0)}</b> fps`;
+    $('#btnCam').innerHTML = `📷 <b>${fps.toFixed(0)}</b> fps<span class="t"> · Desligar</span>`;
     if (document.body.classList.contains('setup')) updateCamInfo();
   }
   const vw = video.videoWidth, vh = video.videoHeight;
@@ -794,7 +804,8 @@ async function endSession() {
   if (session.phase === 'countdown') { session = null; renderAll(); return; }
   session.phase = 'done'; session.endT = performance.now();
   renderAll();
-  if (session.mode === 'race' && session.lanes.some(l => l.laps.length)) setTimeout(() => showFinish(session), session.lanes.some(l => l.finished) ? 1800 : 0);
+  const fs_ = session;
+  if (fs_.mode === 'race' && !fs_.noFinish && fs_.lanes.some(l => l.laps.length)) setTimeout(() => { if (session === fs_) showFinish(fs_); }, fs_.lanes.some(l => l.finished) ? 1800 : 0);
   await persist(session);
 }
 
@@ -1179,6 +1190,85 @@ $('#btnPractice').onclick = startPractice;
 $('#btnRace').onclick = startRace;
 $('#btnStop').onclick = endSession;
 $('#btnAbort').onclick = abortCountdown;
+
+/* ---------------- voice commands ---------------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, vOn = false, recId = 0, armedUntil = 0, armedKey = '', lastCmdAt = -1e9, handled = new Set(), armT;
+const vnorm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const WAKE = /\b(assistente|assistent|assistant|asistente)\b/;
+const CMDS = [
+  { re: /\b(treino|treinos|treinar)\b/, name: 'Treino', run: () => voiceStart('practice') },
+  { re: /\b(corrida|corridas|corre)\b/, name: 'Corrida', run: () => voiceStart('race') },
+  { re: /\b(reset|resete|resets|riset|rezet|resetar|reseta|repor)\b/, name: 'Reset', run: () => voiceReset() },
+  { re: /\b(parar|pare|stop)\b/, name: 'Parar', run: () => { if (session && session.phase !== 'done') endSession(); } }
+];
+function setVoiceUi() {
+  const b = $('#btnVoice'), armed = vOn && performance.now() < armedUntil;
+  b.classList.toggle('on', vOn && !armed); b.classList.toggle('armed', armed);
+  b.textContent = !vOn ? '🎙 Voz' : armed ? '🎙 Diz o comando…' : '🎙 Voz ligada';
+}
+function onVoice(text, key) {
+  const t = vnorm(text), now = performance.now();
+  const m = t.match(WAKE);
+  let rest;
+  if (m) rest = t.slice(m.index + m[0].length);
+  else if (now < armedUntil) rest = t;
+  else return;
+  const c = CMDS.find(x => x.re.test(rest));
+  if (c) {
+    if (handled.has(key) || now - lastCmdAt < 1500) return;
+    handled.add(key); lastCmdAt = now; armedUntil = 0; setVoiceUi();
+    audio(); beep(1480, .07, .2, true); setTimeout(() => beep(1760, .09, .2, true), 90);
+    toast('🎙 ' + c.name);
+    c.run();
+  } else if (m && armedKey !== key) {
+    armedKey = key; armedUntil = now + 5000; setVoiceUi();
+    audio(); beep(880, .08, .2, true);
+    clearTimeout(armT); armT = setTimeout(setVoiceUi, 5100);
+  }
+}
+function showRaceTab() {
+  const b = document.querySelector('nav button[data-tab=race]');
+  if (b && !b.classList.contains('on')) b.click();
+}
+async function voiceStart(mode) {
+  if (session && session.phase === 'countdown') abortCountdown();
+  if (session && session.phase === 'running') { session.noFinish = true; await endSession(); }
+  $('#finish').classList.add('hidden');
+  showRaceTab();
+  mode === 'race' ? startRace() : startPractice();
+}
+async function voiceReset() {
+  if (session && session.phase === 'countdown') abortCountdown();
+  if (session && session.phase === 'running') { session.noFinish = true; await endSession(); }
+  $('#finish').classList.add('hidden');
+  session = null; renderAll(); showRaceTab();
+  toast('Tempos a zero');
+}
+function startRec() {
+  const my = ++recId;
+  rec = new SR(); rec.lang = 'pt-PT'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 3;
+  rec.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++)
+      for (let a = 0; a < e.results[i].length; a++) onVoice(e.results[i][a].transcript, my + ':' + i);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast('Sem acesso ao microfone: os comandos de voz ficam desligados.'); voiceOff(); }
+  };
+  rec.onend = () => { if (vOn && my === recId) setTimeout(() => { if (vOn && my === recId) { try { startRec(); } catch (err) {} } }, 250); };
+  try { rec.start(); } catch (err) {}
+}
+function voiceOn() {
+  if (!SR) { toast('Este browser não suporta comandos de voz. Usa o Safari (iPhone) ou o Chrome/Edge (PC).'); return; }
+  audio(); vOn = true; handled = new Set(); startRec(); setVoiceUi();
+  toast('Comandos de voz ligados: diz "assistente" e depois o comando.');
+}
+function voiceOff() {
+  vOn = false; recId++; armedUntil = 0;
+  try { rec && rec.abort(); } catch (err) {}
+  rec = null; setVoiceUi();
+}
+$('#btnVoice').onclick = () => vOn ? voiceOff() : voiceOn();
 
 /* ---------------- full screen ---------------- */
 function nativeFsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
